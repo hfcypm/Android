@@ -48,6 +48,8 @@ kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 ```
 
 在 `app/build.gradle.kts` 中使用：
+> **命名映射规则**：`libs.versions.toml` 中的短横线 `-` 或下划线 `_` 在 Kotlin DSL 中会自动转换为点 `.`。例如 `androidx-core-ktx` 对应 `libs.androidx.core.ktx`。
+
 ```kotlin
 dependencies {
     implementation(libs.androidx.core.ktx)
@@ -59,7 +61,36 @@ dependencies {
 
 ---
 
-## 3. 实战案例：排查与解决依赖冲突
+## 3. BOM（Bill of Materials）与本地模块/AAR 依赖
+
+### 3.1 使用 BOM 统一管理系列库版本（如 Compose BOM）
+使用 BOM 后，引入同一系列下的子库时**无需再写版本号**，由 BOM 自动对齐兼容版本：
+```kotlin
+dependencies {
+    val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
+    implementation(composeBom)
+    androidTestImplementation(composeBom)
+
+    // 无需指定版本号
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material3:material3")
+}
+```
+
+### 3.2 依赖本地子模块与本地 `.aar` / `.jar`
+```kotlin
+dependencies {
+    // 依赖本地其他模块
+    implementation(project(":core:network"))
+
+    // 依赖 libs 目录下的所有 jar/aar 文件
+    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar", "*.aar"))))
+}
+```
+
+---
+
+## 4. 实战案例：排查与解决依赖冲突
 
 ### 案例 1：使用命令行定位冲突来源
 当出现 `Duplicate class` 或某库被意外升级/降级时，运行：

@@ -131,3 +131,29 @@ android {
     }
 }
 ```
+
+---
+
+## 5. 实战案例 4：按变体隔离源码/资源 + 过滤无用变体
+
+### 5.1 为不同变体放置专属代码与资源
+Gradle 会自动按变体名称合并目录，优先级：**BuildType > ProductFlavor > main**：
+```text
+app/src/
+├── main/           # 所有变体共享的代码与资源
+├── dev/            # 仅 dev 风味生效（可放测试入口页面、Mock 数据）
+├── prod/           # 仅 prod 风味生效
+└── release/        # 仅 release 构建类型生效
+```
+
+### 5.2 过滤不需要的构建变体（减少 AS Sync 与构建耗时）
+例如不需要打 `devHuaweiRelease` 包，可通过 `androidComponents.beforeVariants` 精准禁用：
+```kotlin
+androidComponents {
+    beforeVariants { variantBuilder ->
+        if (variantBuilder.flavorName == "devHuawei" && variantBuilder.buildType == "release") {
+            variantBuilder.enable = false
+        }
+    }
+}
+```
