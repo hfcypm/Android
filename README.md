@@ -22,3 +22,7 @@
 6. [06. 调优篇：Android Gradle 构建速度优化全攻略](docs/gradle-android/06-build-performance-optimization.md)
    - `--profile` / `--scan` 定位瓶颈
    - Configuration Cache、Build Cache、KSP 迁移等提速实战
+7. [07. 实战专题：字节码插桩、隐私合规检查与 CI/CD 插件实战](docs/gradle-android/07-practical-plugins-and-cicd.md)
+   - Manifest 敏感权限合规模检插件
+   - AGP 8.x `AsmClassVisitorFactory` 字节码插桩
+   - GitHub Actions 自动化构建与缓存配置
