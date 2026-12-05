@@ -1,1 +1,24 @@
-# Android
+# Android Gradle 从入门到实战指南
+
+本仓库整理了一套循序渐进的 Android Gradle 学习与实战文档，涵盖从基础概念、依赖管理、多渠道打包到约定插件（Convention Plugins）、AGP Variant API 及构建性能优化的完整路径。
+
+## 文档目录
+
+1. [01. 入门篇：Gradle 核心概念与 Android 项目结构](docs/gradle-android/01-gradle-basics.md)
+   - Project / Task / 构建生命周期
+   - 配置文件全景与自定义 Task 实战（打印构建信息、APK 体积检查）
+2. [02. 进阶篇：依赖管理与 Version Catalog 实战](docs/gradle-android/02-dependencies-and-version-catalog.md)
+   - `implementation` / `api` / `compileOnly` 区别
+   - `libs.versions.toml` 统一管理与依赖冲突排查实战
+3. [03. 实战篇：BuildTypes、ProductFlavors 与多渠道/多环境打包](docs/gradle-android/03-build-variants-and-signing.md)
+   - 多环境 + 多渠道风味维度配置
+   - 安全签名配置与自动重命名输出 APK
+4. [04. 架构篇：多模块拆分与 Convention Plugins（约定插件）](docs/gradle-android/04-multi-module-and-convention-plugins.md)
+   - `build-logic` vs `buildSrc`
+   - 从零搭建 `AndroidLibraryConventionPlugin`
+5. [05. 高级篇：自定义 Gradle 插件与 AGP Variant API 实战](docs/gradle-android/05-custom-plugins-and-agp-api.md)
+   - 使用 `androidComponents` 注入 Git Commit Hash
+   - 编写带 Extension 的自定义 APK 构建通知插件
+6. [06. 调优篇：Android Gradle 构建速度优化全攻略](docs/gradle-android/06-build-performance-optimization.md)
+   - `--profile` / `--scan` 定位瓶颈
+   - Configuration Cache、Build Cache、KSP 迁移等提速实战
