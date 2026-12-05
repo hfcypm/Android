@@ -106,7 +106,39 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
 }
 ```
 
-### 第五步：在业务模块中使用
+### 第五步：在 `build-logic` 中访问 `libs.versions.toml` 并封装 Compose 插件
+在 `build-logic/convention/src/main/kotlin/AndroidComposeConventionPlugin.kt` 中，演示如何在约定插件里读取 `libs.versions.toml` 的依赖：
+
+```kotlin
+import com.android.build.api.dsl.CommonExtension
+import org.gradle.api.Plugin
+import org.gradle.api.Project
+import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.kotlin.dsl.dependencies
+import org.gradle.kotlin.dsl.getByType
+
+class AndroidComposeConventionPlugin : Plugin<Project> {
+    override fun apply(target: Project) {
+        with(target) {
+            val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
+
+            extensions.configure(CommonExtension::class.java) {
+                buildFeatures {
+                    compose = true
+                }
+            }
+
+            dependencies {
+                val bom = libs.findLibrary("androidx-compose-bom").get()
+                add("implementation", platform(bom))
+                add("androidTestImplementation", platform(bom))
+            }
+        }
+    }
+}
+```
+
+### 第六步：在业务模块中使用
 现在 `:core:network/build.gradle.kts` 只需要几行代码即可完成全部基础配置：
 ```kotlin
 plugins {

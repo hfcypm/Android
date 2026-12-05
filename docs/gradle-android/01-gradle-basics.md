@@ -115,7 +115,23 @@ android.useAndroidX=true
 
 ## 5. 实战案例：编写自定义 Gradle Task
 
-### 案例 1：统计并打印当前构建信息
+### 案例 1：理解配置阶段 vs 执行阶段（避坑必看）
+很多新手会把逻辑直接写在 `tasks.register("myTask") { ... }` 里面而没有包在 `doLast` 中：
+
+```kotlin
+tasks.register("badTask") {
+    // ❌ 错误：这段代码在 Configuration 阶段就会执行！哪怕你运行的是 ./gradlew clean
+    println("badTask 正在配置阶段执行...")
+}
+
+tasks.register("goodTask") {
+    // ✅ 正确：doFirst / doLast 中的代码只会在真正执行该 Task 时运行
+    doFirst { println("1. Task 开始前准备") }
+    doLast { println("2. Task 核心逻辑执行") }
+}
+```
+
+### 案例 2：统计并打印当前构建信息
 在 `app/build.gradle.kts` 中添加一个自定义 Task，用于输出包名、版本号和当前构建时间：
 
 ```kotlin
