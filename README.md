@@ -36,6 +36,7 @@ flowchart LR
 ## 文档入口
 
 - [全局学习路线](docs/learning-roadmap.md)
+- [GitHub Actions CI/CD 从零到进阶](docs/ci-from-zero-to-advanced.md)
 - [文档编写标准](docs/documentation-standard.md)
 - [Android 技术矩阵](docs/technology-matrix.md)
 - [Gradle 专题](learning/gradle/README.md)
