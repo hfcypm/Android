@@ -14,10 +14,7 @@ sealed interface CatalogRefreshState {
  data object Success : CatalogRefreshState
  data class Error(val message: String) : CatalogRefreshState
 }
-class Case18ViewModel(
- private val repository: OfflineCatalogRepository,
- private val refreshSnapshot: suspend () -> Unit
-) : ViewModel() {
+class Case18ViewModel(private val repository: OfflineCatalogRepository) : ViewModel() {
  val products = repository.observeCatalog().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
  private val _refreshState = MutableStateFlow<CatalogRefreshState>(CatalogRefreshState.Idle)
  val refreshState: StateFlow<CatalogRefreshState> = _refreshState.asStateFlow()
@@ -25,7 +22,7 @@ class Case18ViewModel(
   if (_refreshState.value == CatalogRefreshState.Refreshing) return
   viewModelScope.launch {
    _refreshState.value = CatalogRefreshState.Refreshing
-   try { refreshSnapshot(); _refreshState.value = CatalogRefreshState.Success }
+   try { repository.refresh(); _refreshState.value = CatalogRefreshState.Success }
    catch (cancelled: CancellationException) { throw cancelled }
    catch (error: Exception) { _refreshState.value = CatalogRefreshState.Error(error.message ?: "Catalog refresh failed") }
   }
