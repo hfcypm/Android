@@ -29,7 +29,7 @@
 | 21 | Case 21 Passkeys 按钮 | Credential Manager、服务器 request JSON、认证响应回传边界 | request 输入校验单元测试 |
 | 22 | Case 22 Picker 按钮 | PickVisualMedia / PickMultipleVisualMedia、无存储权限 | 设备手工选择与取消验收 |
 
-案例 01–04 的代码是第一批可运行实现；只有 CI 的 Sample Lab job 成功后，才将该批代码记为 Verified。旋转、进程恢复等设备行为仍需按本页的手工矩阵验证。
+本工作分支已为案例 01–22 增加对应的 Sample 实现或平台演示。它们目前属于待 CI 验证的实现候选；只有最终 PR 的构建、测试和必要的设备手工矩阵通过后，才能标记为 Verified。代码存在不等于设备验收完成。
 
 ## 工程结构
 
@@ -38,7 +38,8 @@ samples/android-modern/
 ├── settings.gradle.kts
 ├── build.gradle.kts
 ├── gradle.properties
-└── app/
+├── shared-kmp/                 # commonMain + Android/iOS targets
+└── app/                        # 01–22 sample host
     └── src/
         ├── main/
         │   ├── java/com/example/androidmodernlab/
@@ -63,8 +64,10 @@ samples/android-modern/
 
 ```bash
 cd samples/android-modern
-gradle :app:assembleDebug
 gradle :app:testDebugUnitTest
+gradle :app:compileDebugAndroidTestKotlin
+gradle :app:assembleDebug :app:assembleRelease
+gradle :app:lintDebug :app:lintRelease
 ```
 
 如果本机没有 Gradle 8.13，请先安装/切换到版本矩阵所列版本。安装 Android SDK Platform 36，并在 Android Studio 中打开 `samples/android-modern` 目录。构建产物位于 `app/build/outputs/apk/debug/app-debug.apk`。
@@ -112,10 +115,12 @@ gradle :app:testDebugUnitTest
 
 ```bash
 gradle :app:testDebugUnitTest
-gradle :app:assembleDebug
+gradle :app:compileDebugAndroidTestKotlin
+gradle :app:assembleDebug :app:assembleRelease
+gradle :app:lintDebug :app:lintRelease
 ```
 
-CI 使用同一版本基线执行上述任务。CI 成功证明构建和 JVM 单元测试通过，不等于所有真实设备行为已完成手工验收。
+CI 编译 Android UI tests，但当前不启动模拟器执行 connectedAndroidTest。CI 成功可证明 Debug/Release 构建、JVM 单元测试、Android UI 测试源码编译和 Lint 通过；仍不等于真实设备行为已完成手工验收。
 
 ## 扩展新案例的约定
 
@@ -131,6 +136,13 @@ CI 使用同一版本基线执行上述任务。CI 成功证明构建和 JVM 单
 ## 已知限制
 
 - Sample Lab 已提供案例 01–22 的示例入口/能力实现；各案例的 CI 与设备验证状态仍需按本页记录，不自动标记为 Verified 或 Completed。Case 04 通过 Fake Repository 演示 Flow/StateFlow/UDF；Case 05 依赖 JSONPlaceholder 公共演示 API，离线时应显示错误状态。
-- 示例为教学用途，不是生产级应用模板；未加入 Hilt、Navigation、网络、数据库、签名配置或发布渠道。
-- Case 03 使用 delay 模拟可取消的异步 Repository，不代表真实网络实现；测试覆盖成功、失败与取消，但不替代真实网络集成测试。
-- Case 04 使用 Fake Repository 展示搜索状态闭环、flatMapLatest 和旧请求取消，后续案例 05–10 会进一步接入真实数据层。
+- 示例为教学用途，不是生产级应用模板；所有平台功能均需结合具体产品需求、账号体系、后端接口和发布配置进一步完善。
+- Case 03 使用 delay 模拟可取消的异步 Repository；Case 04 使用 Fake Repository 演示搜索状态流；Case 05 使用 JSONPlaceholder 公共演示 API。
+- Case 06 提供 Room v1→v2 Migration 和 Robolectric 测试；生产项目还需把真实 schema JSON 纳入版本控制，并覆盖所有仍受支持的升级路径。
+- Case 08 的 example.com Deep Link 是演示域名，不是经过 Digital Asset Links 验证的生产 App Link。
+- Case 14、17、20、22 仍需在真实手机/平板和不同系统版本上手工验证；Case 20 展示 BackHandler 基础返回处理，不包含完整 Predictive Back 手势进度动画。
+- Case 16 启用 R8 Release，CI 归档 mapping.txt；发布签名、渠道和 Baseline Profile 生成/宏基准测试不属于本 Sample 的自动完成范围。
+- Case 18 使用 Fake 远程快照写入 Room，演示本地单一数据源，不包含真实后端冲突解决、outbox、账号隔离和可靠重试。
+- Case 19 配置 Android/iOS KMP targets；Linux CI 只验证 Android 消费和共享 Kotlin 逻辑，不编译 iOS framework（需要 macOS/Xcode）。
+- Case 21 需要服务端生成 WebAuthn request JSON，并由依赖方服务端验证 authentication response、challenge、origin、RP ID 和签名；当前没有配套生产后端。
+- Case 22 使用系统 Photo Picker，不申请广泛媒体权限；长期后台访问需另行评估 URI 授权持久化。
