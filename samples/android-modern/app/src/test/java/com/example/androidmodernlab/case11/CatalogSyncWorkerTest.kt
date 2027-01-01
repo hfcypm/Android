@@ -2,19 +2,21 @@ package com.example.androidmodernlab.case11
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import androidx.work.testing.TestListenableWorkerBuilder
+import androidx.work.TestListenableWorkerBuilder
+import androidx.work.workDataOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class CatalogSyncWorkerTest {
     @Test
-    fun workerReturnsSyncResultForValidInput() = runBlocking {
+    fun workerReturnsSyncResultForValidInput() = runBlocking<Unit> {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val worker = TestListenableWorkerBuilder<CatalogSyncWorker>(context)
-            .setInputData(
-                androidx.work.workDataOf(CatalogSyncWorker.KEY_SYNC_ID to "test-sync")
-            )
+            .setInputData(workDataOf(CatalogSyncWorker.KEY_SYNC_ID to "test-sync"))
             .build()
 
         val result = worker.doWork()
