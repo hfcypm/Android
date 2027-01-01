@@ -21,6 +21,29 @@ for number, slug in enumerate(SLUGS, 1):
         errors.append(f"Case title missing number {number:02d}")
     if "内容状态：Guide" not in content: errors.append(f"Case {number:02d} missing maturity label")
     if f"./{slug}/README.md" not in index_text: errors.append(f"Case index missing {slug}")
+sample_required = [
+    "samples/android-modern/settings.gradle.kts",
+    "samples/android-modern/build.gradle.kts",
+    "samples/android-modern/app/build.gradle.kts",
+    "samples/android-modern/app/src/main/AndroidManifest.xml",
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/MainActivity.kt",
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case01/Case01Fragment.kt",
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case02/QueryViewModel.kt",
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case03/Case03ViewModel.kt",
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case03/Case03ViewModelFactory.kt",
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case04/CounterViewModel.kt",
+    "samples/android-modern/app/src/test/java/com/example/androidmodernlab/case02/QueryViewModelTest.kt",
+    "samples/android-modern/app/src/test/java/com/example/androidmodernlab/case03/Case03ViewModelTest.kt",
+    "samples/android-modern/app/src/test/java/com/example/androidmodernlab/case04/CounterViewModelTest.kt",
+    "learning/android-modern/sample-lab.md",
+    "learning/android-modern/compatibility-matrix.md",
+    "learning/android-modern/implementation-roadmap.md",
+    "learning/android-modern/practice-tracker.md",
+]
+for item in sample_required:
+    if not (ROOT / item).is_file():
+        errors.append(f"Missing Android Modern sample/guide file: {item}")
+
 if errors:
     print("\\n".join("ERROR: " + e for e in errors)); sys.exit(1)
 print(f"Validated documentation hub and {len(SLUGS)} standalone Android Modern cases.")
