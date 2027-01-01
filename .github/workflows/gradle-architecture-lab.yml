@@ -115,17 +115,22 @@ jobs:
         with:
           gradle-version: "8.13"
 
-      - name: Run unit tests and assemble sample APK
+      - name: Run unit tests, compile UI tests, and assemble Debug/Release
         working-directory: samples/android-modern
-        run: gradle :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --stacktrace
+        run: |
+          gradle :app:testDebugUnitTest
+          gradle :app:compileDebugAndroidTestKotlin
+          gradle :app:assembleDebug :app:assembleRelease
+          gradle :app:lintDebug :app:lintRelease --stacktrace
 
-      - name: Upload sample APK and test reports
+      - name: Upload sample APKs, R8 mapping, and test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: android-modern-sample-lab
           path: |
             samples/android-modern/app/build/outputs/apk/**/*.apk
+            samples/android-modern/app/build/outputs/mapping/release/mapping.txt
             samples/android-modern/app/build/reports/**
             samples/android-modern/app/build/test-results/**
           if-no-files-found: warn
