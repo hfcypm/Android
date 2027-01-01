@@ -1,6 +1,6 @@
 # Android Modern Sample Lab
 
-This standalone Android project currently contains runnable implementations for cases 01–10.
+This standalone Android project currently contains runnable implementations for cases 01–11.
 
 - Course entry: [Android Modern overview](../../learning/android-modern/README.md)
 - Sample instructions: [Runnable sample lab](../../learning/android-modern/sample-lab.md)
@@ -20,7 +20,8 @@ Open this directory in Android Studio, or run `gradle :app:testDebugUnitTest :ap
 - Case 08: Navigation host, list/detail destinations, stable ID arguments, deep-link declaration, and route validation tests.
 - Case 09: Hilt application setup, dependency module, Hilt ViewModel, and fake-repository behavior test.
 - Case 10: PagingSource, Pager, PagingDataAdapter, cachedIn, and paging-testing snapshot test.
+- Case 11: CoroutineWorker, unique WorkManager request, observable work state, and worker test.
 
 Case 04 uses deterministic fake data. Enter `Kotlin` to see a matching result; enter `error` to exercise the error state. The automated tests cover success, failure, and cancellation of an outdated query.
 
-Cases 11–22 remain Guide until their runnable implementations and tests are added. See the implementation batches in [the Sample Lab guide](../../learning/android-modern/sample-lab.md). A guide or code snippet is not counted as an implemented sample.
+Cases 12–22 remain Guide until their runnable implementations and tests are added. See the implementation batches in [the Sample Lab guide](../../learning/android-modern/sample-lab.md). A guide or code snippet is not counted as an implemented sample.
