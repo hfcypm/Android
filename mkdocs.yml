@@ -1,0 +1,132 @@
+site_name: Android Engineering Learning Hub
+site_description: Android engineering courses, hands-on cases, and build practices.
+repo_url: https://github.com/hfcypm/Android
+repo_name: hfcypm/Android
+docs_dir: docs-site/content
+site_dir: docs-site/site
+strict: true
+
+theme:
+  name: material
+  language: zh
+  features:
+    - navigation.instant
+    - navigation.sections
+    - navigation.top
+    - navigation.tracking
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: material/weather-night
+        name: 切换深色模式
+    - scheme: slate
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: material/weather-sunny
+        name: 切换浅色模式
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+plugins:
+  - search:
+      lang: [zh, en]
+  - mermaid2
+
+nav:
+  - 首页: README.md
+  - 全局指南:
+      - 学习路线: docs/learning-roadmap.md
+      - 文档标准: docs/documentation-standard.md
+      - 技术矩阵: docs/technology-matrix.md
+  - Gradle 工程化:
+      - 专题首页: learning/gradle/README.md
+      - 课程目录: learning/gradle/lessons/README.md
+      - 课程:
+          - "01 · Gradle 基础": learning/gradle/lessons/01-gradle-basics.md
+          - "02 · 依赖与版本目录": learning/gradle/lessons/02-dependencies-and-version-catalog.md
+          - "03 · 构建变体与签名": learning/gradle/lessons/03-build-variants-and-signing.md
+          - "04 · 多模块与 Convention Plugins": learning/gradle/lessons/04-multi-module-and-convention-plugins.md
+          - "05 · 自定义插件与 AGP API": learning/gradle/lessons/05-custom-plugins-and-agp-api.md
+          - "06 · 构建性能优化": learning/gradle/lessons/06-build-performance-optimization.md
+          - "07 · 插件自动化与 CI/CD": learning/gradle/lessons/07-practical-plugins-and-cicd.md
+          - "08 · 测试、Lint、R8 与 Release": learning/gradle/lessons/08-quality-testing-r8-and-release.md
+          - "09 · 构建生命周期与任务图": learning/gradle/lessons/09-build-lifecycle-and-task-graph.md
+          - "10 · Task、Provider 与 Property API": learning/gradle/lessons/10-task-provider-property-api.md
+          - "11 · 增量构建与缓存": learning/gradle/lessons/11-incremental-build-and-cache.md
+          - "12 · Settings、Project 与 Init Script": learning/gradle/lessons/12-settings-project-and-init-scripts.md
+          - "13 · 高级依赖治理": learning/gradle/lessons/13-advanced-dependency-governance.md
+          - "14 · Composite Build": learning/gradle/lessons/14-composite-builds.md
+          - "15 · AGP Variant 与 Artifacts API": learning/gradle/lessons/15-agp-variant-artifacts-api.md
+          - "16 · Configuration Cache 与隔离": learning/gradle/lessons/16-configuration-cache-and-isolation.md
+          - "17 · 插件测试与发布": learning/gradle/lessons/17-plugin-testing-and-publishing.md
+          - "18 · 工具链版本治理": learning/gradle/lessons/18-toolchain-version-governance.md
+          - "19 · 构建诊断": learning/gradle/lessons/19-build-diagnostics.md
+          - "20 · 构建安全与可复现": learning/gradle/lessons/20-build-security-and-reproducibility.md
+          - "21 · Gradle Architecture Lab": learning/gradle/lessons/21-architecture-lab.md
+      - 案例目录: learning/gradle/cases/README.md
+      - 案例:
+          - "01 · Gradle 核心机制": learning/gradle/cases/01-gradle-core/README.md
+          - "02 · Android 多模块工程": learning/gradle/cases/02-android-multimodule/README.md
+          - "03 · Build Variants 与 Variant API": learning/gradle/cases/03-variants-artifacts/README.md
+          - "04 · 测试、Lint、R8 与 Release": learning/gradle/cases/04-quality-r8-release/README.md
+          - "05 · 自定义插件与 TestKit": learning/gradle/cases/05-plugin-testkit/README.md
+          - "06 · 依赖治理与构建供应链": learning/gradle/cases/06-dependency-governance/README.md
+      - Lab: learning/gradle/lab/README.md
+  - Android 现代化:
+      - 专题首页: learning/android-modern/README.md
+      - 技术路线: learning/android-modern/architecture-roadmap.md
+      - 学习手册: learning/android-modern/study-guide.md
+      - 架构决策: learning/android-modern/architecture-decisions.md
+      - 存量迁移: learning/android-modern/migration-playbook.md
+      - 案例目录: learning/android-modern/cases/README.md
+      - 案例:
+          - "01 · View Binding 与 Fragment 生命周期": learning/android-modern/cases/01-view-binding-fragment-lifecycle/README.md
+          - "02 · ViewModel 与 SavedStateHandle": learning/android-modern/cases/02-viewmodel-savedstatehandle/README.md
+          - "03 · Coroutines 与结构化并发": learning/android-modern/cases/03-coroutines-structured-concurrency/README.md
+          - "04 · Flow、StateFlow 与 UDF": learning/android-modern/cases/04-flow-stateflow-udf/README.md
+          - "05 · Retrofit、OkHttp 与 Repository": learning/android-modern/cases/05-retrofit-okhttp-repository/README.md
+          - "06 · Room、SQL 与 Migration": learning/android-modern/cases/06-room-sql-migration/README.md
+          - "07 · DataStore 与缓存策略": learning/android-modern/cases/07-datastore-cache/README.md
+          - "08 · Navigation、深链与返回栈": learning/android-modern/cases/08-navigation-deeplink-backstack/README.md
+          - "09 · 依赖注入与 Hilt": learning/android-modern/cases/09-dependency-injection-hilt/README.md
+          - "10 · Paging 3": learning/android-modern/cases/10-paging3/README.md
+          - "11 · WorkManager 与后台任务": learning/android-modern/cases/11-workmanager/README.md
+          - "12 · Compose 声明式 UI": learning/android-modern/cases/12-jetpack-compose/README.md
+          - "13 · Compose 状态提升、Effect 与导航": learning/android-modern/cases/13-compose-state-effects-navigation/README.md
+          - "14 · View 与 Compose 渐进互操作": learning/android-modern/cases/14-view-compose-interop/README.md
+          - "15 · 单元、Flow 与 UI 测试": learning/android-modern/cases/15-android-testing/README.md
+          - "16 · R8、Release、Baseline Profiles 与性能": learning/android-modern/cases/16-r8-release-baseline-profiles/README.md
+          - "17 · 大屏、折叠屏与自适应 UI": learning/android-modern/cases/17-adaptive-large-screens/README.md
+          - "18 · 综合项目：离线优先目录 App": learning/android-modern/cases/18-offline-first-catalog-app/README.md
+          - "19 · Kotlin Multiplatform 跨平台边界": learning/android-modern/cases/19-kotlin-multiplatform/README.md
+          - "20 · Edge-to-edge、WindowInsets 与 Predictive Back": learning/android-modern/cases/20-edge-to-edge-window-insets-predictive-back/README.md
+          - "21 · Credential Manager 与 Passkeys": learning/android-modern/cases/21-credential-manager-passkeys/README.md
+          - "22 · Photo Picker 与最小权限设计": learning/android-modern/cases/22-photo-picker-minimal-permissions/README.md
+      - 兼容讲义索引:
+          - "01–19 旧版讲义索引": learning/android-modern/cases/case-walkthroughs.md
+          - "20–22 进阶讲义索引": learning/android-modern/cases/advanced-cases.md
+          - "案例概要归档": learning/android-modern/cases/casebook.md
+      - 综合实战 Lab: learning/android-modern/lab/README.md

@@ -1,0 +1,52 @@
+name: Documentation Site
+
+on:
+  pull_request:
+    paths:
+      - "README.md"
+      - "docs/**"
+      - "learning/**"
+      - "mkdocs.yml"
+      - "requirements-docs.txt"
+      - "scripts/validate_android_modern_docs.py"
+      - "scripts/prepare_docs_site.py"
+      - "docs-site/**"
+      - ".github/workflows/docs-site.yml"
+  push:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "docs/**"
+      - "learning/**"
+      - "mkdocs.yml"
+      - "requirements-docs.txt"
+      - "scripts/validate_android_modern_docs.py"
+      - ".github/workflows/docs-site.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install documentation dependencies
+        run: pip install -r requirements-docs.txt
+      - name: Validate documentation structure
+        run: python scripts/validate_android_modern_docs.py
+      - name: Prepare documentation source tree
+        run: python scripts/prepare_docs_site.py
+      - name: Build documentation site
+        run: mkdocs build --strict
+      - name: Upload static site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-learning-docs-site
+          path: docs-site/site/
+          if-no-files-found: error
