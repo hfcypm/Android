@@ -11,10 +11,10 @@ class PagingProductsRepositoryTest {
     fun loadsItemsAcrossPages() = runTest {
         val firstPage = PagingProductsRepository().products().first()
         val snapshot = firstPage.asSnapshot {
-            scrollTo(index = 24)
+            scrollTo(index = 56)
         }
 
         assertEquals(57, snapshot.size)
-        assertEquals("Product 25", snapshot[24].title)
+        assertEquals("Product 57", snapshot[56].title)
     }
 }
