@@ -527,3 +527,412 @@ private lateinit var binding: FragmentProductBinding
 ## 可运行 Sample
 
 本课对应的最小可运行实现位于 [Case 01 源码](https://github.com/hfcypm/Android/tree/main/samples/android-modern/app/src/main/java/com/example/androidmodernlab/case01)。请结合[案例实验室说明](../../sample-lab.md)运行和验收；Sample 是教学实现，不替代本课的独立练习。
+
+
+---
+
+## 15. 深入理解：一次 Fragment View 创建到底发生了什么
+
+前面的模板可以直接使用，但要真正掌握它，需要把一次 View 创建拆成对象关系和时间顺序。
+
+### 15.1 对象关系
+
+一次页面显示至少涉及以下对象：
+
+```text
+FragmentManager
+  └── Case01Fragment（Fragment 实例）
+        ├── _binding（Fragment 持有的可空引用）
+        │     └── FragmentCase01Binding
+        │            └── root（根 View）
+        │                 └── 子 View（TextView、Button……）
+        └── viewLifecycleOwner（当前 View 对应的 LifecycleOwner）
+```
+
+这里要注意：Binding 不是 View 本身，它是一个生成的访问包装对象；但 Binding 会持有布局中控件的引用。因此，Fragment 字段只要持有 Binding，就间接持有整棵 View 树。
+
+### 15.2 第一次进入页面
+
+1. FragmentManager 创建或取得 Fragment 实例。
+2. Fragment 进入创建阶段。
+3. FragmentManager 请求 Fragment 创建 View，调用 onCreateView()。
+4. FragmentCase01Binding.inflate() 将 XML 实例化为 View 对象，并建立 Binding 对控件的引用。
+5. 将 Binding 赋给 _binding。
+6. 返回 binding.root，FragmentManager 将 View 放入容器。
+7. onViewCreated() 被调用，此时可以安全地访问当前 Binding。
+8. View 生命周期继续进入 STARTED、RESUMED 等状态。
+
+### 15.3 View 被销毁，但 Fragment 还在
+
+当 Fragment 的 View 生命周期结束时，onDestroyView() 被调用。此时需要释放 Fragment 对 Binding 的引用：
+
+```kotlin
+override fun onDestroyView() {
+    _binding = null
+    super.onDestroyView()
+}
+```
+
+这不会销毁 Fragment 实例，也不代表 Fragment 中所有字段都会自动清空。它只表达：Fragment 不再持有刚才那一套 View。
+
+如果 Fragment 后续重新创建 View，onCreateView() 会再次执行，生成一个新的 Binding。不要把“同一个 Fragment 实例”和“同一套 View 实例”混为一谈。
+
+### 15.4 生命周期与引用的对应关系
+
+| 时机 | _binding | 是否可以访问 binding |
+|---|---|---|
+| Fragment 刚创建，View 未创建 | null | 不可以 |
+| onCreateView() 完成 Binding 创建后 | 非 null | 可以 |
+| onViewCreated() 与 View 存活期间 | 非 null | 可以 |
+| onDestroyView() 清理之后 | null | 不可以 |
+| 同一 Fragment 再次创建 View | 新 Binding，非 null | 可以 |
+
+这个表格是代码审查时最实用的判断依据：任何访问 Binding 的代码，都必须能证明它发生在当前 View 存活期间。
+
+## 16. Java 项目如何安全管理 View Binding
+
+View Binding 同样支持 Java。下面给出一个与 Kotlin 模板等价的 Java 版本，便于你维护旧项目时直接使用。
+
+假设布局文件是 fragment_product.xml，对应生成类 FragmentProductBinding：
+
+```java
+public class ProductFragment extends Fragment {
+
+    private FragmentProductBinding binding;
+
+    @Override
+    public View onCreateView(
+            @NonNull LayoutInflater inflater,
+            @Nullable ViewGroup container,
+            @Nullable Bundle savedInstanceState
+    ) {
+        binding = FragmentProductBinding.inflate(
+                inflater,
+                container,
+                false
+        );
+        return binding.getRoot();
+    }
+
+    @Override
+    public void onViewCreated(
+            @NonNull View view,
+            @Nullable Bundle savedInstanceState
+    ) {
+        super.onViewCreated(view, savedInstanceState);
+
+        binding.tvTitle.setText("商品详情");
+        binding.btnRefresh.setOnClickListener(v ->
+                binding.tvTitle.setText("标题已刷新")
+        );
+    }
+
+    @Override
+    public void onDestroyView() {
+        // 必须在 View 生命周期结束时释放引用。
+        binding = null;
+        super.onDestroyView();
+    }
+}
+```
+
+Java 版本没有 Kotlin 的 nullable 类型系统，因此需要由开发者遵守访问时机。不要因为 Java 字段可以声明为普通引用，就认为它可以一直保留。
+
+**Java 与 Kotlin 的差别主要是表达方式，不是生命周期规则：**
+
+- Java：普通字段在 onDestroyView() 中赋值为 null。
+- Kotlin：nullable 的 _binding 在 onDestroyView() 中赋值为 null，并用非空 getter 限制合法访问。
+- 两者都必须遵守 View 创建、使用、销毁的边界。
+
+## 17. View Binding 生成规则与命名细节
+
+View Binding 类由布局文件名推导生成：
+
+| XML 文件 | 生成的 Binding 类 |
+|---|---|
+| activity_main.xml | ActivityMainBinding |
+| fragment_product.xml | FragmentProductBinding |
+| item_user.xml | ItemUserBinding |
+| dialog_confirm.xml | DialogConfirmBinding |
+
+控件 ID 会转换为属性名：
+
+| XML ID | Binding 属性 |
+|---|---|
+| @+id/tv_title | tvTitle |
+| @+id/btn_refresh | btnRefresh |
+| @+id/recycler_view | recyclerView |
+| @+id/iv_product_cover | ivProductCover |
+
+注意以下边界：
+
+1. 没有 ID 的 View 不会生成可通过 ID 访问的属性。
+2. 同名布局在不同资源限定符目录下需要保持结构兼容；如果某个布局变体缺少控件，生成属性可能变为 nullable。
+3. View Binding 不负责网络请求、数据转换、状态管理或业务逻辑。
+4. View Binding 不会自动解决 View 生命周期问题；生命周期管理仍然是 Fragment 作者的责任。
+5. 不要手动修改生成的 Binding 类，它们属于构建产物。
+
+## 18. 常见真实项目场景：RecyclerView Adapter
+
+Binding 不只用于 Fragment，也常用于 RecyclerView 的 item View。Adapter 创建和绑定的是列表项 View，不能把 Fragment 的 Binding 生命周期模板机械套用到 ViewHolder。
+
+```kotlin
+class ProductAdapter(
+    private val onClick: (Product) -> Unit
+) : ListAdapter<Product, ProductAdapter.ProductViewHolder>(DIFF) {
+
+    class ProductViewHolder(
+        private val binding: ItemProductBinding,
+        private val onClick: (Product) -> Unit
+    ) : RecyclerView.ViewHolder(binding.root) {
+
+        fun bind(item: Product) {
+            binding.nameText.text = item.name
+            binding.root.setOnClickListener {
+                onClick(item)
+            }
+        }
+    }
+
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int
+    ): ProductViewHolder {
+        val binding = ItemProductBinding.inflate(
+            LayoutInflater.from(parent.context),
+            parent,
+            false
+        )
+        return ProductViewHolder(binding, onClick)
+    }
+
+    override fun onBindViewHolder(
+        holder: ProductViewHolder,
+        position: Int
+    ) {
+        holder.bind(getItem(position))
+    }
+
+    companion object {
+        private val DIFF = object : DiffUtil.ItemCallback<Product>() {
+            override fun areItemsTheSame(old: Product, new: Product) =
+                old.id == new.id
+
+            override fun areContentsTheSame(old: Product, new: Product) =
+                old == new
+        }
+    }
+}
+```
+
+为什么 ViewHolder 可以持有 ItemProductBinding？
+
+因为 ViewHolder 本身就是当前 item View 的持有者，RecyclerView 负责复用和管理这些 item View。这里不应该在每次 bind() 时重新 inflate；inflate 应放在 onCreateViewHolder()，bind() 只负责把数据绑定到已有 item View。
+
+这与 Fragment 的差异：
+
+- Fragment：Binding 的有效期跟随 Fragment View，必须在 onDestroyView() 清理。
+- ViewHolder：Binding 的有效期跟随 item ViewHolder，ViewHolder 被回收并释放后，引用链自然结束；不要将它保存到静态字段或长期单例中。
+
+## 19. 进阶边界：监听器、协程和异步回调
+
+最容易被忽略的泄漏，不一定来自 _binding 本身，也可能来自一个比 View 活得更久的对象捕获了 Binding。
+
+### 19.1 长期任务捕获 Binding
+
+不推荐：
+
+```kotlin
+someSingleton.startLongRunningTask {
+    binding.messageText.text = "完成"
+}
+```
+
+如果任务比当前 View 活得久，回调可能在 View 销毁后继续访问旧 Binding。
+
+本课的处理原则：
+
+- 不要让单例、静态对象或长期任务保存 Fragment Binding。
+- 对页面任务使用与页面生命周期匹配的协程作用域。
+- 需要跨 View 重建保留的数据放入 ViewModel，而不是旧 View。
+- 新 View 创建后重新订阅状态并渲染。
+
+### 19.2 View 相关协程
+
+当协程只服务于当前 View，可以使用 viewLifecycleOwner.lifecycleScope，并根据状态决定是否需要重复收集：
+
+```kotlin
+viewLifecycleOwner.lifecycleScope.launch {
+    viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        viewModel.uiState.collect { state ->
+            binding.messageText.text = state.message
+        }
+    }
+}
+```
+
+这里有两个不同职责：
+
+- viewLifecycleOwner.lifecycleScope：当当前 View 生命周期结束时取消外层协程。
+- repeatOnLifecycle(STARTED)：页面不可见时停止内部收集，重新进入 STARTED 时重新启动收集。
+
+这段代码涉及 Flow 与生命周期收集，完整内容放在案例 04；在案例 01 只需要理解：**收集当前 View 的 UI 状态，生命周期所有者应当是 viewLifecycleOwner。**
+
+### 19.3 不要把 Binding 放入 ViewModel
+
+ViewModel 可能跨越配置变化而继续存在，而 Fragment View 可能已经销毁并重新创建。若 ViewModel 持有旧 Binding，就会形成错误的生命周期依赖。
+
+正确的方向是：
+
+```text
+ViewModel：保存可重建的 UI 数据状态
+        ↓
+Fragment：观察状态
+        ↓
+当前 Binding：把状态渲染到当前 View
+```
+
+ViewModel 不知道 TextView、Button 或 FragmentBinding 的存在。
+
+## 20. 如何验证没有错误持有旧 View
+
+单纯看到页面正常显示，并不能证明生命周期处理正确。建议按以下步骤验证：
+
+### 20.1 使用断点观察
+
+在以下位置设置断点：
+
+1. onCreateView() 中 Binding inflate 完成之后。
+2. onViewCreated() 第一行。
+3. onDestroyView() 中 _binding = null 之前和之后。
+
+执行“打开页面 → 离开页面 → 返回页面”，观察：
+
+- 第一次进入时 _binding 从 null 变为非 null。
+- 离开页面时 onDestroyView() 被调用。
+- 清理后 _binding 为 null。
+- 再次创建 View 时会创建新的 Binding 对象。
+
+### 20.2 使用日志观察回调顺序
+
+临时加入日志：
+
+```kotlin
+private val tag = "Case01Fragment"
+
+override fun onCreateView(
+    inflater: LayoutInflater,
+    container: ViewGroup?,
+    savedInstanceState: Bundle?
+): View {
+    Log.d(tag, "onCreateView")
+    _binding = FragmentCase01Binding.inflate(inflater, container, false)
+    return binding.root
+}
+
+override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    super.onViewCreated(view, savedInstanceState)
+    Log.d(tag, "onViewCreated")
+}
+
+override fun onDestroyView() {
+    Log.d(tag, "onDestroyView: clearing binding")
+    _binding = null
+    super.onDestroyView()
+}
+```
+
+请注意：日志只能帮助确认回调执行，不是内存泄漏检测工具。真正排查复杂泄漏时，可以使用 Android Studio Profiler / Heap Dump，或者 LeakCanary（在独立练习工程中引入）。检查是否有已销毁的 Fragment View 仍被长生命周期对象引用。
+
+### 20.3 设备验收矩阵
+
+| 测试动作 | 预期结果 | 证据 |
+|---|---|---|
+| 首次打开案例 01 | 页面正常显示 | 截图或录屏 |
+| 点击 Update view | 文本发生变化 | 点击前后结果 |
+| 离开案例页面 | onDestroyView() 执行 | Logcat / 断点 |
+| 返回案例页面 | 新 View 正常显示 | 再次点击可用 |
+| 连续进出 5 次 | 无崩溃、无旧 View 更新 | 操作记录 |
+| 旋转设备（支持时） | 旧 View 清理，新 View 创建 | 回调日志 |
+| 使用 Heap Dump 检查 | 不应由长期对象持有已销毁 View | 引用链检查 |
+
+配置变化测试要结合 Activity 的实际配置处理方式判断。如果宿主 Activity 自行处理了某些配置变化，旋转时不一定按常见方式重建 Activity；不要只凭旋转一次没有看到回调，就断定代码错误。
+
+## 21. Sample Lab 对照：仓库中的 Case01Fragment
+
+仓库中的可运行示例位于：
+
+`samples/android-modern/app/src/main/java/com/example/androidmodernlab/case01/Case01Fragment.kt`
+
+重点对照：
+
+| 讲义概念 | Sample 实现 |
+|---|---|
+| Binding 类型 | FragmentCase01Binding |
+| 可空生命周期字段 | _binding |
+| 非空访问入口 | binding getter + checkNotNull |
+| 创建 Binding | FragmentCase01Binding.inflate(inflater, container, false) |
+| 返回根 View | binding.root |
+| 初始化控件 | onViewCreated() 中注册 changeButton 点击监听 |
+| 释放旧 View | onDestroyView() 中 _binding = null |
+
+布局文件：
+
+`samples/android-modern/app/src/main/res/layout/fragment_case01.xml`
+
+构建开关：
+
+`samples/android-modern/app/build.gradle.kts` 中的 `buildFeatures { viewBinding = true }`。
+
+### 21.1 本地运行
+
+在仓库根目录执行：
+
+```bash
+cd samples/android-modern
+gradle :app:assembleDebug
+```
+
+如果已经连接 Android 设备或启动模拟器，可以安装：
+
+```bash
+gradle :app:installDebug
+```
+
+项目当前没有提交 Gradle Wrapper，命令使用本机安装的 Gradle 8.13。若本机没有该版本，请先按 Sample Lab 文档配置工具链。
+
+### 21.2 本案例的验收边界
+
+- CI 构建成功：说明 Sample 可以通过自动化构建，不等于设备生命周期场景全部通过。
+- 页面点击成功：说明基础 UI 交互可用，不等于已经验证返回栈和 View 重建。
+- 手工完成设备矩阵：才可以把本案例的设备验证记录为完成。
+- 个人独立实现：需要你在练习分支中不照抄 Sample，自己写出安全模板并解释为什么这样做。
+
+## 22. 本课最终验收任务
+
+请在独立分支中完成一个“订单详情 Fragment”，不要直接复制 Case01Fragment：
+
+1. 创建 order_detail.xml，包含订单编号 TextView、状态 TextView 和刷新 Button。
+2. 启用 View Binding，使用生成的 OrderDetailBinding。
+3. 声明 nullable 的 _binding 和非空 binding getter。
+4. 在 onCreateView() 创建 Binding 并返回 root。
+5. 在 onViewCreated() 初始化控件和点击监听。
+6. 在 onDestroyView() 释放 _binding。
+7. 进入页面、点击按钮、离开页面、再次进入，确认交互正常。
+8. 用断点或日志证明旧 Binding 被释放，新 View 创建时生成新 Binding。
+9. 写下为什么不能把 Binding 保存到 ViewModel。
+10. 用自己的话解释为什么 onDestroyView() 比 onDestroy() 更适合清理 Binding。
+
+### 交付检查清单
+
+- [ ] XML 布局可以成功生成 Binding 类。
+- [ ] Kotlin 代码没有使用 lateinit 长期持有 Fragment Binding。
+- [ ] inflate() 使用 container 和 attachToRoot=false。
+- [ ] 控件初始化放在 onViewCreated()。
+- [ ] _binding 在 onDestroyView() 中置空。
+- [ ] 没有将 Binding/View 保存到 ViewModel、单例或静态字段。
+- [ ] 页面返回后可以重新创建并正常交互。
+- [ ] 能说明 Fragment 与 Fragment View 的生命周期差异。
+- [ ] 能独立完成 Java 或 Kotlin 版本的安全写法。
+
+完成后再把个人进度表中的 Case 01 从“未开始”升级到与你实际证据相符的状态。仓库示例存在或 CI 通过，不会自动替你勾选个人学习状态。
