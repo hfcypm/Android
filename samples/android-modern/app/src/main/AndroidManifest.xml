@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
     <application android:allowBackup="false" android:label="Android Modern Lab"
         android:supportsRtl="true" android:theme="@style/Theme.AndroidModernLab">
         <activity android:name=".MainActivity" android:exported="true">
