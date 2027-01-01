@@ -61,6 +61,7 @@ nav:
       - 学习路线: docs/learning-roadmap.md
       - 文档标准: docs/documentation-standard.md
       - 技术矩阵: docs/technology-matrix.md
+      - GitHub Actions CI/CD 从零到进阶: docs/ci-from-zero-to-advanced.md
   - Gradle 工程化:
       - 专题首页: learning/gradle/README.md
       - 课程目录: learning/gradle/lessons/README.md
