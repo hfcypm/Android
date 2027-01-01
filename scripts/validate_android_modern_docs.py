@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ANDROID = ROOT / "learning/android-modern"
 SLUGS = ["01-view-binding-fragment-lifecycle","02-viewmodel-savedstatehandle","03-coroutines-structured-concurrency","04-flow-stateflow-udf","05-retrofit-okhttp-repository","06-room-sql-migration","07-datastore-cache","08-navigation-deeplink-backstack","09-dependency-injection-hilt","10-paging3","11-workmanager","12-jetpack-compose","13-compose-state-effects-navigation","14-view-compose-interop","15-android-testing","16-r8-release-baseline-profiles","17-adaptive-large-screens","18-offline-first-catalog-app","19-kotlin-multiplatform","20-edge-to-edge-window-insets-predictive-back","21-credential-manager-passkeys","22-photo-picker-minimal-permissions"]
 errors = []
-required = ["README.md", "mkdocs.yml", "requirements-docs.txt", "docs/learning-roadmap.md", "docs/documentation-standard.md", "docs/technology-matrix.md", "learning/gradle/README.md", "learning/android-modern/README.md", "learning/android-modern/cases/README.md", ".github/workflows/docs-site.yml", "learning/android-modern/case-standard.md", "learning/android-modern/case-standardization-audit.md"]
+required = ["README.md", "mkdocs.yml", "requirements-docs.txt", "docs/learning-roadmap.md", "docs/documentation-standard.md", "docs/technology-matrix.md", "learning/gradle/README.md", "learning/android-modern/README.md", "learning/android-modern/cases/README.md", ".github/workflows/docs-site.yml", "learning/android-modern/case-standard.md", "learning/android-modern/case-standardization-audit.md", "learning/android-modern/technical-deep-dive.md"]
 for item in required:
     if not (ROOT / item).is_file():
         errors.append(f"Missing required file: {item}")
@@ -79,6 +79,13 @@ sample_required = [
     "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case20/Case20Activity.kt",
     "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case21/Case21Activity.kt",
     "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case22/Case22Activity.kt",
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case18/Case18Database.kt",
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case21/PasskeyRequestValidator.kt",
+    "samples/android-modern/app/src/test/java/com/example/androidmodernlab/case21/PasskeyRequestValidatorTest.kt",
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case22/PhotoSelectionValidator.kt",
+    "samples/android-modern/app/src/test/java/com/example/androidmodernlab/case22/PhotoSelectionValidatorTest.kt",
+    "samples/android-modern/app/src/test/java/com/example/androidmodernlab/case11/CatalogSyncWorkerTest.kt",
+    "samples/android-modern/shared-kmp/src/commonTest/kotlin/com/example/androidmodernlab/shared/GreetingServiceTest.kt",
     "learning/android-modern/sample-lab.md",
     "learning/android-modern/compatibility-matrix.md",
     "learning/android-modern/implementation-roadmap.md",
