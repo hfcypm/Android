@@ -4,13 +4,13 @@ on:
   pull_request:
     paths:
       - "learning/gradle/**"
-      - ".github/workflows/gradle-learning.yml"
+      - ".github/workflows/gradle-architecture-lab.yml"
   push:
     branches:
       - main
     paths:
       - "learning/gradle/**"
-      - ".github/workflows/gradle-learning.yml"
+      - ".github/workflows/gradle-architecture-lab.yml"
 
 permissions:
   contents: read
