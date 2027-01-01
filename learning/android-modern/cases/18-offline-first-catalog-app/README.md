@@ -165,7 +165,7 @@ operationId 用于服务端幂等；accountId 用于防止账号切换后错发�
 
 首页点击 `18 Offline`，点击 Refresh remote catalog。示例用确定性 Fake 远程快照模拟同步，再写入 Room；页面始终观察 Room Flow，而不是直接显示网络响应。
 
-源码位于 `case18/`，复用 Case 06 的 CatalogDatabase/DAO。测试验证刷新后本地数据源有三条商品。该 Demo 的远程源是本地 Fake，不代表真实 API、账号同步冲突或 WorkManager 重试已经接入；生产综合项目仍需补充 outbox、幂等、账号隔离和失败重试。
+源码位于 `case18/`。Case 18 复用 Case 06 的 Entity/DAO 类型，但使用独立的 `Case18Database` 和 `android-modern-case18-offline.db` 文件，避免两个案例的实验数据互相污染。刷新先获取 Fake 快照，再通过 Room transaction 替换本地快照；刷新失败保留旧缓存并显示 Error 状态。页面提供 Reset Case 18 cache。该 Demo 的远程源仍是本地 Fake，不代表真实 API、账号同步冲突或 WorkManager 重试已经接入；生产综合项目仍需补充 outbox、幂等、账号隔离和失败重试。
 
 
 ## 13. 标准化综合实验：Minimum / Complete / Wrong → Fixed
@@ -180,4 +180,4 @@ operationId 用于服务端幂等；accountId 用于防止账号切换后错发�
 **触发：** 网络刷新与 Room Flow 同时更新页面。**错误：** UI 可能出现两份数据源竞态，断网时无缓存可读。**根因：** Repository 没有把 Room 定义为 source of truth。**修复：** 网络只负责刷新并写入 Room；UI 始终观察 Room；离线写操作先持久化为 outbox。**防回归：** Repository 测试验证刷新写入本地库，断网场景验证缓存仍可展示；同步测试验证 operationId 去重与 accountId 隔离。
 
 ### 测试与实验
-入口：Sample Lab「18 Offline」。自动化：当前示例用 Fake 远程快照写入 Room，执行 gradle :app:testDebugUnitTest 验证本地数据更新。它不证明生产 outbox、WorkManager 重试、账号隔离或冲突解决已实现。手工点击 Refresh remote catalog，退出重进检查本地数据。重置：使用案例提供的数据库 seed/reset 操作。
+入口：Sample Lab「18 Offline」。自动化：`OfflineCatalogRepositoryTest` 使用 Robolectric/内存 Room 验证快照替换、远程失败时保留旧缓存和 Reset；执行 `gradle :app:testDebugUnitTest`。它不证明生产 outbox、WorkManager 重试、账号隔离或冲突解决已实现。手工点击 Refresh remote catalog，退出重进检查本地数据。重置：点击 Reset Case 18 cache。
