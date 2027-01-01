@@ -16,14 +16,20 @@
 
 </details>
 
-## 后续专题扩展
+<details>
+<summary><strong>Android 现代化开发：View Binding 到 Compose-first</strong></summary>
 
-后续新增 Kotlin、Jetpack Compose、Android 架构组件、网络、数据库、性能优化等技术内容时，按专题建立独立目录，并在本 README 中登记入口。
+- [现代化开发专题入口](learning/android-modern/README.md)
+- [技术演进与实战架构路线图](learning/android-modern/architecture-roadmap.md)
+
+覆盖 View Binding、Lifecycle/ViewModel、Coroutines/Flow、Repository、Room/DataStore、Navigation、Hilt、Paging、Compose、测试、R8/性能、自适应 UI 与 KMP。案例按 01 起连续编号。
+
+</details>
 
 ## 统一编排规则
 
 1. 每个技术专题独立成包，拥有自己的 README。
-2. 每个专题内的案例使用连续编号：01、02、03……
+2. 每个专题内的案例使用连续编号：01、02、03……。
 3. 案例按前置知识递进，说明目标、代码位置、步骤、命令和验收标准。
 4. 一批案例完成后再整体提交 PR；避免每完成一个小案例就拆成一个 PR。
 5. 代码、文档和 CI 一起交付，不把“计划完成”当作“实际验证通过”。
