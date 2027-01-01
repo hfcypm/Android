@@ -11,6 +11,9 @@ interface CatalogProductDao {
     @Query("SELECT * FROM products ORDER BY title")
     fun observeProducts(): Flow<List<ProductEntity>>
 
+    @Query("SELECT COUNT(*) FROM products")
+    suspend fun countProducts(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertProducts(products: List<ProductEntity>)
 
