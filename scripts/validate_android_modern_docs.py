@@ -103,6 +103,7 @@ critical_checks = {
     "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case17/Case17Activity.kt": ["rememberSaveable", "selectedId"],
     "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case21/PasskeyRequestValidator.kt": ["JsonParser.parseString", "challenge", "rpId"],
     "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case22/PhotoSelectionValidator.kt": ['uri.scheme != "content"', "image/"],
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case22/Case22Activity.kt": ["openInputStream", "Dispatchers.IO", "readStreamButton"],
     "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case07/Case07Fragment.kt": ["resetButton"],
     "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case11/CatalogSyncWorker.kt": ["Result.retry()", "Result.failure()"],
     "samples/android-modern/shared-kmp/build.gradle.kts": ["commonTest", "iosSimulatorArm64"],
