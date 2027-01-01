@@ -120,3 +120,26 @@ data class CacheMetadata(
 练习：实现主题设置、语言设置和商品离线缓存。思考：如果用户离线收藏商品后，服务端同时删除该商品，恢复网络时如何解决冲突？
 
 [上一案例](../06-room-sql-migration/README.md) · [下一案例](../08-navigation-deeplink-backstack/README.md)
+
+
+## 11. Sample Lab：Preferences DataStore 设置实战
+
+首页点击 `07 DataStore`，可以选择 System、Light、Dark 三种主题偏好。当前演示只持久化偏好值，不会自动改变系统/应用主题；它聚焦 DataStore 的读写与状态流。
+
+源码阅读顺序：
+1. `SettingsRepository.kt`：定义 DataStore key、默认值、Flow 读取和 edit 写入。
+2. `Case07ViewModel.kt`：把 Repository Flow 转为页面状态，并封装用户选择 Action。
+3. `Case07Fragment.kt`：通过 repeatOnLifecycle 收集设置状态。
+4. `SettingsRepositoryTest.kt`：用临时文件验证默认值和写入后的读取结果。
+
+### 11.1 运行验收
+
+1. 打开 `07 DataStore`，首次应显示 system。
+2. 点击 Dark，页面显示 dark。
+3. 切换其他案例后再返回，仍应显示 dark。
+4. 结束并重新启动应用，偏好仍应保留。
+5. 执行 `gradle :app:testDebugUnitTest`，验证默认值和写入。
+
+### 11.2 与 Room 的边界
+
+主题、语言、排序偏好等少量键值设置适合 DataStore；商品列表、收藏记录和复杂查询仍应放在 Room。不要把整个商品 JSON 列表塞进 DataStore，也不要为同一个文件创建多个 DataStore 实例。

@@ -159,3 +159,10 @@ operationId 用于服务端幂等；accountId 用于防止账号切换后错发�
 思考：如果用户在离线状态下收藏商品 A，随后商品 A 被服务端删除，恢复网络后应该如何反馈？这不是技术细节，而是产品与数据一致性决策。
 
 [上一案例](../17-adaptive-large-screens/README.md) · [下一案例](../19-kotlin-multiplatform/README.md)
+
+
+## 12. Sample Lab：离线优先目录实战
+
+首页点击 `18 Offline`，点击 Refresh remote catalog。示例用确定性 Fake 远程快照模拟同步，再写入 Room；页面始终观察 Room Flow，而不是直接显示网络响应。
+
+源码位于 `case18/`，复用 Case 06 的 CatalogDatabase/DAO。测试验证刷新后本地数据源有三条商品。该 Demo 的远程源是本地 Fake，不代表真实 API、账号同步冲突或 WorkManager 重试已经接入；生产综合项目仍需补充 outbox、幂等、账号隔离和失败重试。

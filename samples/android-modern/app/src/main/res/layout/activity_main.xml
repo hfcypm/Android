@@ -2,14 +2,38 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:padding="16dp" android:text="Android Modern · Cases 01–04" android:textSize="20sp" android:textStyle="bold" />
+        android:padding="16dp" android:text="Android Modern · Cases 01–22 · Kotlin + Java" android:textSize="20sp" android:textStyle="bold" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:paddingHorizontal="8dp">
         <Button android:id="@+id/case01Button" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minWidth="0dp" android:text="01" />
+        <Button android:id="@+id/case01JavaButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minWidth="0dp" android:text="01J" />
         <Button android:id="@+id/case02Button" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minWidth="0dp" android:text="02" />
         <Button android:id="@+id/case03Button" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minWidth="0dp" android:text="03" />
         <Button android:id="@+id/case04Button" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minWidth="0dp" android:text="04" />
     </LinearLayout>
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none">
+      <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:paddingHorizontal="8dp">
+        <Button android:id="@+id/case05Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="05 Network" />
+        <Button android:id="@+id/case06Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="06 Room" />
+        <Button android:id="@+id/case07Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="07 DataStore" />
+        <Button android:id="@+id/case08Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="08 Navigation" />
+        <Button android:id="@+id/case09Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="09 Hilt" />
+        <Button android:id="@+id/case10Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="10 Paging" />
+        <Button android:id="@+id/case11Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="11 Work" />
+        <Button android:id="@+id/case12Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="12 Compose" />
+        <Button android:id="@+id/case13Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="13 Compose Nav" />
+        <Button android:id="@+id/case14Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="14 Interop" />
+        <Button android:id="@+id/case15Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="15 Testing" />
+        <Button android:id="@+id/case16Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="16 R8" />
+        <Button android:id="@+id/case17Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="17 Adaptive" />
+        <Button android:id="@+id/case18Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="18 Offline" />
+        <Button android:id="@+id/case19Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="19 KMP" />
+        <Button android:id="@+id/case20Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="20 Insets" />
+        <Button android:id="@+id/case21Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="21 Passkeys" />
+        <Button android:id="@+id/case22Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="22 Picker" />
+      </LinearLayout>
+    </HorizontalScrollView>
     <FrameLayout android:id="@+id/contentContainer" android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="1" />
 </LinearLayout>

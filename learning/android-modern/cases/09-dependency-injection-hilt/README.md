@@ -164,3 +164,26 @@ ProductFragment
 练习：把 Api、Dao、Repository、ViewModel 注入商品页面；再写一个测试模块替换 Repository。思考：为什么让 Fragment 自己从 Hilt EntryPoint 取 Repository，通常不如构造器注入 ViewModel 清晰？
 
 [上一案例](../08-navigation-deeplink-backstack/README.md) · [下一案例](../10-paging3/README.md)
+
+
+## 12. Sample Lab：Hilt 依赖注入实战
+
+首页点击 `09 Hilt`。本案例复用 Case 05 的 Retrofit API 和 Repository，但对象创建不再由 Fragment 手动完成，而是交给 Hilt。
+
+对象关系：
+- `AndroidModernApplication`：`@HiltAndroidApp`，建立应用级容器。
+- `MainActivity` 与 `Case09Fragment`：`@AndroidEntryPoint`，允许 Android 组件接入容器。
+- `NetworkModule`：在 `SingletonComponent` 中提供 PostsApi 与 PostsRepository。
+- `Case09ViewModel`：通过 `@HiltViewModel` 和构造函数 `@Inject` 获得 Repository。
+- Fragment 使用 `by viewModels()` 获取由 Hilt 创建的 ViewModel。
+
+### 12.1 运行验收
+
+1. 启动 Sample Lab，点击 `09 Hilt`。
+2. 点击 Load injected repository。
+3. 网络可用时显示 post 标题；网络失败时显示错误状态。
+4. 执行 `gradle :app:testDebugUnitTest`，验证 ViewModel 可使用 Fake Repository 独立测试。
+
+### 12.2 依赖注入边界
+
+Hilt 负责对象创建与生命周期 Scope，不会自动设计 Repository 的职责，也不会自动处理网络错误。SingletonComponent 适合应用级共享对象；ViewModel 的生命周期仍由 ViewModelStore 管理。不要为了使用 Hilt 而把所有对象都标记为 Singleton。

@@ -140,3 +140,15 @@ R8 对 Java/Kotlin 均适用。旧项目可能使用第三方混淆服务或自�
 练习：为商品 App 建立 Release smoke test 与启动 Macrobenchmark，记录包体积、冷启动 P50/P90。思考：为什么不能拿一个 Release 包的 mapping 去还原另一个构建版本的堆栈？
 
 [上一案例](../15-android-testing/README.md) · [下一案例](../17-adaptive-large-screens/README.md)
+
+
+## 12. Sample Lab：R8 Release 验证
+
+首页点击 `16 R8` 可以查看当前 BuildConfig 信息。真正的验收不是点击页面，而是执行：
+
+```bash
+cd samples/android-modern
+gradle :app:assembleRelease
+```
+
+Release 变体启用 minify 和资源压缩，规则位于 `app/proguard-rules.pro`。构建后检查 `app/build/outputs/mapping/release/mapping.txt`，并验证 Gson DTO 在混淆后仍按 @SerializedName 解析。不要把 Debug 构建成功当成 Release 验收。

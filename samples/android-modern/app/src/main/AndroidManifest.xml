@@ -1,6 +1,23 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:allowBackup="false" android:label="Android Modern Lab"
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:name=".AndroidModernApplication" android:allowBackup="false" android:label="Android Modern Lab"
         android:supportsRtl="true" android:theme="@style/Theme.AndroidModernLab">
+        <activity android:name=".case08.Case08Activity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="example.com" android:pathPrefix="/products" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".case20.Case20Activity" android:exported="false" />
+        <activity android:name=".case21.Case21Activity" android:exported="false" />
+        <activity android:name=".case22.Case22Activity" android:exported="false" />
+        <activity android:name=".case19.Case19Activity" android:exported="false" />
+        <activity android:name=".case17.Case17Activity" android:exported="false" />
+        <activity android:name=".case12.Case12Activity" android:exported="false" />
+        <activity android:name=".case13.Case13Activity" android:exported="false" />
+        <activity android:name=".case14.Case14Activity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

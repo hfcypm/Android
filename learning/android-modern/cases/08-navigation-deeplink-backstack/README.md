@@ -129,3 +129,28 @@ adb shell am start -W -a android.intent.action.VIEW \
 练习：实现商品分享链接，登录后继续收藏。思考：如果用户点击链接时商品存在，登录完成时商品已下架，应该展示什么页面？
 
 [上一案例](../07-datastore-cache/README.md) · [下一案例](../09-dependency-injection-hilt/README.md)
+
+
+## 12. Sample Lab：Navigation、稳定参数与 Deep Link 实战
+
+首页点击 `08 Navigation` 会打开独立的 `Case08Activity`，其内容由 Navigation Host 和 `case08_nav_graph.xml` 管理。
+
+源码阅读顺序：
+1. `Case08Activity.kt`：承载 NavHost。
+2. `case08_nav_graph.xml`：声明列表页、详情页、action、productId 参数和 HTTPS Deep Link。
+3. `Case08ListFragment.kt`：只传递稳定的 productId。
+4. `Case08DetailFragment.kt`：读取参数并校验。
+5. `ProductRouteParser.kt`：拒绝空值、过长值和路径穿越字符。
+6. `ProductRouteParserTest.kt`：验证合法与非法参数。
+
+### 12.1 运行验收
+
+- 点击首页 `08 Navigation`。
+- 在列表页点击 Open product p-100，应进入详情页并显示 productId。
+- 使用系统返回，应回到列表页。
+- 执行 `gradle :app:testDebugUnitTest`，确认路由标识校验测试通过。
+- 可以使用 adb 测试示例 URI：`https://example.com/products/p-100`。
+
+### 12.2 安全边界
+
+示例 Manifest 声明了可浏览的 HTTPS intent-filter，域名仅为演示用途，未配置 Digital Asset Links，因此不代表已验证的生产 App Links。生产接入必须由自己控制域名并部署 `/.well-known/assetlinks.json`，并在目标页重新校验 ID、登录状态和业务权限。Deep Link 参数不是授权凭据。

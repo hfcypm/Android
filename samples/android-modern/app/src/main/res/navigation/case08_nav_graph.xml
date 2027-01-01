@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/case08_nav_graph"
+    app:startDestination="@id/case08ListFragment">
+
+    <fragment
+        android:id="@+id/case08ListFragment"
+        android:name="com.example.androidmodernlab.case08.Case08ListFragment"
+        android:label="Product list">
+        <action
+            android:id="@+id/action_case08List_to_case08Detail"
+            app:destination="@id/case08DetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/case08DetailFragment"
+        android:name="com.example.androidmodernlab.case08.Case08DetailFragment"
+        android:label="Product detail">
+        <argument
+            android:name="productId"
+            app:argType="string" />
+        <deepLink app:uri="https://example.com/products/{productId}" />
+    </fragment>
+</navigation>

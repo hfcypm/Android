@@ -206,3 +206,31 @@ Room 同时支持 Java 与 Kotlin。旧 Java 项目可以先建立 Entity/DAO/Da
 思考：如果价格无法精确转换、旧数据存在异常值，Migration 应该如何处理并向产品/数据团队报告？
 
 [上一案例](../05-retrofit-okhttp-repository/README.md) · [下一案例](../07-datastore-cache/README.md)
+
+
+## 13. Sample Lab：Room 数据流与数据库迁移实战
+
+首页的 `06 Room` 入口展示本地商品表。点击 Seed sample products 写入三条记录；点击 Toggle first favorite 更新第一条记录的收藏字段。Fragment 收集 DAO 暴露的 Flow，因此数据库更新会自动反映到页面。
+
+源码阅读顺序：
+1. `ProductEntity.kt`：表结构和默认列值。
+2. `CatalogProductDao.kt`：SQL 查询、插入、更新和计数。
+3. `CatalogDatabase.kt`：数据库实例和 schema version。
+4. `CatalogMigrations.kt`：1→2 Migration，为旧表增加 category。
+5. `CatalogRepository.kt`：封装本地数据访问。
+6. `Case06ViewModel.kt`：把 Flow 绑定到 ViewModel 生命周期。
+7. `CatalogDatabaseTest.kt`：Robolectric 验证 DAO/Flow 和迁移。
+
+### 13.1 运行验收
+
+- 点击 `06 Room`。
+- 点击 Seed sample products，页面出现三条商品。
+- 点击 Toggle first favorite，第一条商品的星标状态发生变化。
+- 退出并重新进入案例，数据仍保留在本地数据库。
+- 执行 `gradle :app:testDebugUnitTest`，确认 DAO/Flow 与迁移测试通过。
+
+### 13.2 Migration 的关键点
+
+当前 Sample 从数据库 v1 升级到 v2：旧表只有 id、title、isFavorite；v2 增加 category，迁移 SQL 使用默认值 `general`。迁移测试先用 v1 Room schema 写入旧数据，再使用 v2 Database + MIGRATION_1_2 打开数据库，确认旧记录仍在且新列值符合默认规则。
+
+示例显式注册 Migration，不使用 `fallbackToDestructiveMigration()`。生产项目还应把 schema JSON 纳入版本控制，并为每条仍受支持的升级路径建立迁移测试。

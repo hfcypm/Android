@@ -1,32 +1,56 @@
-# Android Modern 案例实现路线
+# Android Modern 案例实现与验证路线
 
-22 篇讲义已经构成课程目录；可运行代码按依赖顺序逐批补齐。每一批必须有真实源码、可重复构建命令、自动化测试和文档说明，不能只创建空模块或空页面。
+本轮升级为 22 个课程案例补齐了对应的 Sample 实现或平台演示，并把它们统一放入 `samples/android-modern`（KMP 共享逻辑单独位于 `shared-kmp`）。这代表代码覆盖面已经建立，不代表每个案例都达到生产级完整度或完成设备验证。
 
-## 实施批次
+## 当前覆盖
 
-| 批次 | 案例 | 实现内容 | 完成条件 |
-|---|---|---|---|
-| A | 01–04 | Fragment Binding、ViewModel/SavedStateHandle、协程、UDF/UiState | Sample app 可运行；JVM 测试通过；设备手工矩阵记录 |
-| B | 05–09 | Retrofit/OkHttp、Room、DataStore、Navigation、Hilt | 网络 Mock、DB migration、Repository 测试、导航/DI 验收 |
-| C | 10–14 | Paging、WorkManager、Compose、Effects、View/Compose 互操作 | Paging/Worker 测试、Compose UI 测试、互操作 Demo |
-| D | 15–17 | 测试体系、R8/Release、Adaptive UI | Release smoke、mapping 归档、窗口尺寸测试 |
-| E | 18 | 离线优先目录综合项目 | Room 为本地事实源、待同步操作持久化、WorkManager 幂等重试、账号隔离 |
-| F | 19–22 | KMP、Edge-to-edge、Passkeys、Photo Picker | 独立 sample/模块、平台版本矩阵、最小权限验证 |
+| 案例 | 当前 Sample 能力 | 验证边界 |
+|---|---|---|
+| 01–04 | Fragment Binding、SavedStateHandle、协程、Flow/UDF | JVM 测试 + Fragment/设备手工验证 |
+| 05–09 | Retrofit、Room/Migration、DataStore、Navigation、Hilt | MockWebServer、Robolectric、JVM 测试；公网演示 API 不是 SLA |
+| 10–11 | Paging 3、WorkManager | Paging snapshot 与 Worker 测试 |
+| 12–14 | Compose、状态/Effect/导航、View/Compose 互操作 | Compose UI 测试源码编译；互操作需设备验收 |
+| 15–18 | 测试边界、R8 Release、自适应 UI、离线优先 | JVM 测试、Release build；大屏和离线行为需设备/集成验证 |
+| 19 | KMP commonMain 逻辑与 Android 消费 | Android CI 验证；iOS framework 需 macOS/Xcode |
+| 20–22 | Edge-to-edge、Credential Manager Passkeys、Photo Picker | 手工系统验收；Passkeys 需要真实 relying-party 服务端 |
 
-## 模块拆分决策
+## Sample 模块边界
 
-- 案例 01–04 共用一个轻量宿主，强调 Fragment 生命周期与页面状态基础。
-- 案例 05–11 在真实数据层边界明确后，再抽取 core:data、core:network、core:database 等模块。
-- 案例 12–14 涉及 Compose 编译插件和 View/Compose 互操作，允许单独 sample，避免污染基础 View 工程。
-- 案例 15–17 需要独立测试、Release、Benchmark 和窗口尺寸配置时，按能力拆分。
-- 案例 18 是最终综合项目，不把课程示例简单复制成一个巨大 app module。
-- 案例 19–22 根据平台约束拆分；Passkeys、Photo Picker 必须保留权限和凭据安全边界。
+- `app` 是学习入口和可运行宿主，按 `caseXX/` 隔离案例。
+- `shared-kmp` 只放纯 Kotlin 共享逻辑，不依赖 Android UI 或 Context。
+- 真实项目可以继续拆分 `core:network`、`core:database`、`core:designsystem` 等模块；当前学习工程避免为了模块数量过度拆分。
+- Hilt、Room、Navigation、Compose、Paging、WorkManager 等依赖已加入 Sample app，课程示例仍保持各自边界。
 
-## 每批交付清单
+## 质量门禁
 
-- [ ] 有可启动的最小实现，不是空壳。
-- [ ] 有源码导航和对应课程链接。
-- [ ] 有成功、失败、取消或生命周期边界测试。
-- [ ] CI 构建和测试通过。
-- [ ] 文档记录已知限制与版本基线。
-- [ ] 未实现部分明确标记 Guide/Planned，不夸大成熟度。
+CI 应执行：
+
+```bash
+gradle :app:testDebugUnitTest
+gradle :app:compileDebugAndroidTestKotlin
+gradle :app:assembleDebug :app:assembleRelease
+gradle :app:lintDebug :app:lintRelease
+```
+
+- JVM 单元测试必须通过。
+- Android UI 测试源码必须编译；除非 CI 配置模拟器，否则不能声称 connected UI tests 已执行。
+- Release 必须启用 R8，归档 `mapping.txt`。
+- 文档 CI 只证明文档构建，不证明 Android sample 编译。
+- iOS target 配置存在，不等于 Linux CI 已完成 iOS 编译。
+- 设备尺寸、系统栏、Photo Picker、Passkey 交互必须保留手工验收记录。
+
+## 已知教学边界
+
+- Case 18 使用 Fake 远程快照，尚未实现生产级 outbox、冲突解决和账号隔离。
+- Case 20 展示 edge-to-edge 与 BackHandler，不包含完整 Predictive Back 进度动画。
+- Case 21 需要服务端生成 challenge/request options，并验证 credential response；客户端不能自行判定认证成功。
+- Case 08 Deep Link 的 example.com 仅用于演示，不是已验证的生产 App Link。
+- Case 16 不包含发布签名、渠道配置和 Baseline Profile 生成/宏基准测试。
+
+## 成熟度规则
+
+- **Implemented**：源码和对应 Sample 入口存在。
+- **Verified**：相关 CI 任务通过，且必要的设备/平台检查有记录。
+- **Completed**：学习者亲自运行、理解并完成课程验收。
+
+不要因为一次 PR 合并、文档站构建成功或生成 APK，就自动把所有案例标记为 Verified/Completed。

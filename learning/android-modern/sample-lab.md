@@ -6,13 +6,30 @@
 
 | 案例 | 可运行入口 | 重点 | 自动化验证 |
 |---|---|---|---|
-| 01 | Case 01 按钮 | Fragment View 生命周期、Binding 创建与释放 | 编译 + 人工旋转/切换验证 |
+| 01 | Case 01 / 01J 按钮 | Kotlin 与 Java Fragment Binding、RecyclerView ViewHolder Binding | 编译 + 人工旋转/切换/列表复用验证 |
 | 02 | Case 02 输入框 | ViewModel、SavedStateHandle、生命周期收集 | SavedStateHandle 单元测试 |
 | 03 | Case 03 Load/Cancel 按钮 | viewModelScope、Repository suspend API、Loading/Success/Error 状态、Job.cancel 与取消异常传播 | Fake Repository 覆盖成功、失败、取消 |
-| 04 | Case 04 Increment/Reset | Action → ViewModel → StateFlow<UiState> → UI | 状态转移单元测试 |
-| 05–22 | 暂无可运行实现 | 按实施路线逐案扩展 | 暂不标记 Implemented/Verified |
+| 04 | Case 04 搜索框 | Action → query StateFlow → flatMapLatest → Repository → sealed UiState → lifecycle-aware UI | 成功、失败、最新查询覆盖与旧查询取消测试 |
+| 05 | Case 05 Network 按钮 | Retrofit API、OkHttpClient、DTO→Domain、Repository、ViewModel UiState | MockWebServer 成功响应与 HTTP 500 测试 |
+| 06 | Case 06 Room 按钮 | Entity、DAO、RoomDatabase、Repository、Flow、1→2 Migration | Robolectric DAO/Flow 测试与旧库迁移数据保留测试 |
+| 07 | Case 07 DataStore 按钮 | Preferences DataStore、Repository、Flow、ViewModel 状态 | 默认值与偏好写入测试 |
+| 08 | Case 08 Navigation 按钮 | NavHost、导航图、稳定 ID 参数、Deep Link 输入校验与返回栈 | RouteParser 参数白名单单元测试 |
+| 09 | Case 09 Hilt 按钮 | Hilt Application、Activity/Fragment EntryPoint、SingletonComponent Module、HiltViewModel | Fake Repository ViewModel 测试 |
+| 10 | Case 10 Paging 按钮 | PagingSource、Pager、PagingDataAdapter、cachedIn、DiffUtil | paging-testing 滚动快照覆盖分页尾部 |
+| 11 | Case 11 Work 按钮 | CoroutineWorker、WorkManager、唯一任务、LiveData 状态观察 | TestListenableWorker 输入/输出测试 |
+| 12 | Case 12 Compose 按钮 | ComponentActivity、Material 3、LazyColumn、稳定 key | Compose UI 测试滚动到最后一项 |
+| 13 | Case 13 Compose Nav 按钮 | rememberSaveable、LaunchedEffect、Snackbar、Navigation Compose | 状态保留与导航返回 UI 测试 |
+| 14 | Case 14 Interop 按钮 | XML + ComposeView + AndroidView + ViewCompositionStrategy | 设备手工互操作验收 |
+| 15 | Case 15 Testing 按钮 | Fake Repository、ViewModel 状态边界、可替换依赖 | 成功/失败单元测试 |
+| 16 | Case 16 R8 按钮 | Release minify、shrinkResources、Gson keep rules、mapping | assembleRelease + mapping 检查 |
+| 17 | Case 17 Adaptive 按钮 | Compose BoxWithConstraints、紧凑/展开列表详情布局 | 不同窗口宽度手工/截图验收 |
+| 18 | Case 18 Offline 按钮 | Room 单一数据源、远程快照写入、本地 Flow 展示 | Robolectric 离线目录刷新测试 |
+| 19 | Case 19 KMP 按钮 | commonMain 纯 Kotlin 逻辑、Android 消费、iOS target | Android JVM 单元测试验证共享逻辑 |
+| 20 | Case 20 Insets 按钮 | enableEdgeToEdge、safeDrawing insets、BackHandler | 设备手工边到边与返回验收 |
+| 21 | Case 21 Passkeys 按钮 | Credential Manager、服务器 request JSON、认证响应回传边界 | request 输入校验单元测试 |
+| 22 | Case 22 Picker 按钮 | PickVisualMedia / PickMultipleVisualMedia、无存储权限 | 设备手工选择与取消验收 |
 
-案例 01–04 的代码是第一批可运行实现；只有 CI 的 Sample Lab job 成功后，才将该批代码记为 Verified。旋转、进程恢复等设备行为仍需按本页的手工矩阵验证。
+本工作分支已为案例 01–22 增加对应的 Sample 实现或平台演示。它们目前属于待 CI 验证的实现候选；只有最终 PR 的构建、测试和必要的设备手工矩阵通过后，才能标记为 Verified。代码存在不等于设备验收完成。
 
 ## 工程结构
 
@@ -21,7 +38,8 @@ samples/android-modern/
 ├── settings.gradle.kts
 ├── build.gradle.kts
 ├── gradle.properties
-└── app/
+├── shared-kmp/                 # commonMain + Android/iOS targets
+└── app/                        # 01–22 sample host
     └── src/
         ├── main/
         │   ├── java/com/example/androidmodernlab/
@@ -34,7 +52,7 @@ samples/android-modern/
         └── test/
 ```
 
-这是一个用于前四课的单 App 教学宿主，四个案例按独立 Fragment/状态对象隔离。后续案例若引入独立 Gradle 插件、Compose 编译配置、Room schema 或特殊 manifest 能力，再拆成独立 module 或独立 sample；不要为模块数量而拆模块。
+这是一个用于案例 01–22 的 View、Compose、数据与平台能力教学宿主，案例按独立 Fragment/状态对象隔离。案例 04 是可输入查询的 StateFlow 搜索演示；案例 05 接入 Retrofit/OkHttp 网络请求；案例 06 以 Room 作为本地商品数据源，并验证 1→2 数据库迁移；案例 07 通过 Preferences DataStore 保存主题偏好；案例 08 使用 Navigation Component 组织列表/详情目的地；案例 09 用 Hilt 管理网络 API、Repository 和 ViewModel 依赖；案例 10 使用 Paging 3 从确定性 Fake PagingSource 加载列表；案例 11 使用 WorkManager 调度唯一后台同步任务；案例 12–13 展示 Compose UI、状态与导航；案例 14 展示 View/Compose 渐进互操作；案例 15–18 补齐测试、Release、Adaptive UI 和离线优先综合场景；案例 19–22 覆盖 KMP、Edge-to-edge、Passkeys 与 Photo Picker。后续案例若引入独立 Gradle 插件、Compose 编译配置、Room schema 或特殊 manifest 能力，再拆成独立 module 或独立 sample；不要为模块数量而拆模块。
 
 ## 环境基线
 
@@ -46,8 +64,10 @@ samples/android-modern/
 
 ```bash
 cd samples/android-modern
-gradle :app:assembleDebug
 gradle :app:testDebugUnitTest
+gradle :app:compileDebugAndroidTestKotlin
+gradle :app:assembleDebug :app:assembleRelease
+gradle :app:lintDebug :app:lintRelease
 ```
 
 如果本机没有 Gradle 8.13，请先安装/切换到版本矩阵所列版本。安装 Android SDK Platform 36，并在 Android Studio 中打开 `samples/android-modern` 目录。构建产物位于 `app/build/outputs/apk/debug/app-debug.apk`。
@@ -57,6 +77,7 @@ gradle :app:testDebugUnitTest
 | 案例 | 操作 | 预期结果 |
 |---|---|---|
 | 01 | 点击 Update view，再切换到其他案例并返回 | 新 View 正常显示；旧 Binding 不被复用 |
+| 01J | 点击首页 01J，再滚动列表 | Java Fragment Binding 正常创建/释放；RecyclerView ViewHolder 复用 item Binding |
 | 01 | 旋转设备 | Fragment View 重建后按钮仍可用，无旧 View 引用崩溃 |
 | 02 | 输入关键词并旋转设备 | ViewModel 保留当前查询；输入框与状态一致 |
 | 02 | 切换其他案例再返回 | 新 Fragment 实例按新的导航操作创建；不要把此场景误认为 SavedStateHandle 进程恢复测试 |
@@ -64,7 +85,29 @@ gradle :app:testDebugUnitTest
 | 03 | 点击 Load 后立即点击 Cancel | 任务收到取消，界面恢复 Ready，不显示普通失败状态 |
 | 03 | 点击 Load 后切换到其他案例 | Fragment/ViewModel 退出各自生命周期，旧页面不再更新 UI |
 | 03 | 快速离开页面 | View 订阅随 viewLifecycleOwner 停止；ViewModel 作用域随 ViewModel 生命周期管理 |
-| 04 | 连续点击 Increment，再点击 Reset | UI 始终由完整 UiState 驱动，计数和消息一致 |
+| 04 | 输入 Kotlin | 先显示 Searching，再显示匹配的 Kotlin Coroutines Handbook |
+| 04 | 输入 error | Repository 失败被映射为 Error UiState，页面显示错误提示 |
+| 04 | 快速输入 old 再输入 new（自动化测试） | flatMapLatest 取消旧查询，最终状态只对应 new |
+| 05 | 点击 Load post #1 | 从 JSONPlaceholder 请求数据，展示 DTO 映射后的领域模型；离线/服务端错误显示 Error |
+| 06 | 点击 Seed sample products，再点击 Toggle first favorite | 数据写入 Room；收藏字段更新后由 Flow 自动刷新页面 |
+| 06 | 执行 CatalogDatabaseTest | 验证 DAO/Flow 更新，以及 v1→v2 Migration 保留旧记录并填充默认 category |
+| 07 | 选择 Dark，再离开并重新进入案例 | DataStore 保留主题偏好，重新收集时显示 dark |
+| 08 | 点击 Open product p-100，再按系统返回 | Navigation 从列表进入详情，并正确弹回列表 |
+| 08 | 使用无效 productId 参数 | 目标页拒绝非法标识，不把外部 URI 当可信数据 |
+| 09 | 点击 Load injected repository | Hilt 自动提供 PostsRepository，页面展示请求结果或明确错误 |
+| 10 | 滚动 Paging 列表至底部 | 分页继续加载，列表项不重复，最终显示 Product 57 |
+| 11 | 点击 Enqueue catalog sync | WorkManager 展示 Queued/Running/Succeeded 状态，成功时显示输出数据 |
+| 12 | 滚动 Compose 列表 | LazyColumn 按需创建项目，UI 测试能滚动到 Product 30 |
+| 13 | 增加计数、进入详情再返回 | rememberSaveable 状态恢复，导航返回正确；进入时显示 Snackbar Effect |
+| 14 | 点击 Compose 中的 Update XML TextView | AndroidView 回调成功更新既有 XML TextView |
+| 15 | 点击 Load fake items | 显示 Fake Repository 返回结果，单元测试覆盖成功/失败 |
+| 16 | 执行 assembleRelease | Release 变体完成 R8 压缩，生成 mapping.txt |
+| 17 | 在手机与平板/模拟器不同宽度运行 | 窄屏使用紧凑布局，宽屏显示列表-详情双栏 |
+| 18 | 点击 Refresh remote catalog，再重新进入页面 | Room 保存数据，UI 始终观察本地数据源；离开后数据仍在 |
+| 19 | 输入 Android developer 并点击 Run shared Kotlin | Android UI 调用 commonMain 的 GreetingService，返回共享逻辑结果 |
+| 20 | 打开页面并点击对话框，再按返回键 | 内容避开安全绘制区域；返回键先关闭对话框 |
+| 21 | 粘贴服务端生成的 WebAuthn request JSON 并继续 | Credential Manager 返回凭据响应或明确错误；响应需交给服务端验证 |
+| 22 | 分别选择一张与多张图片，再取消一次 | 返回 URI 列表；取消不崩溃；无需 READ_MEDIA_IMAGES 权限 |
 
 **重要边界：**普通旋转验证配置变化；开发者选项中的“不要保留活动”可以辅助观察重建；系统进程回收需要通过真实任务恢复场景验证。强制停止应用不等于系统保存状态恢复。SavedStateHandle 不是数据库。
 
@@ -72,10 +115,12 @@ gradle :app:testDebugUnitTest
 
 ```bash
 gradle :app:testDebugUnitTest
-gradle :app:assembleDebug
+gradle :app:compileDebugAndroidTestKotlin
+gradle :app:assembleDebug :app:assembleRelease
+gradle :app:lintDebug :app:lintRelease
 ```
 
-CI 使用同一版本基线执行上述任务。CI 成功证明构建和 JVM 单元测试通过，不等于所有真实设备行为已完成手工验收。
+CI 编译 Android UI tests，但当前不启动模拟器执行 connectedAndroidTest。CI 成功可证明 Debug/Release 构建、JVM 单元测试、Android UI 测试源码编译和 Lint 通过；仍不等于真实设备行为已完成手工验收。
 
 ## 扩展新案例的约定
 
@@ -90,7 +135,14 @@ CI 使用同一版本基线执行上述任务。CI 成功证明构建和 JVM 单
 
 ## 已知限制
 
-- 目前仅实现案例 01–04；05–22 仍是 Guide。
-- 示例为教学用途，不是生产级应用模板；未加入 Hilt、Navigation、网络、数据库、签名配置或发布渠道。
-- Case 03 使用 delay 模拟可取消的异步 Repository，不代表真实网络实现；测试覆盖成功、失败与取消，但不替代真实网络集成测试。
-- Case 04 使用计数器展示 UDF 状态闭环，后续案例 05–10 会把它扩展为真实数据流。
+- Sample Lab 已提供案例 01–22 的示例入口/能力实现；各案例的 CI 与设备验证状态仍需按本页记录，不自动标记为 Verified 或 Completed。Case 04 通过 Fake Repository 演示 Flow/StateFlow/UDF；Case 05 依赖 JSONPlaceholder 公共演示 API，离线时应显示错误状态。
+- 示例为教学用途，不是生产级应用模板；所有平台功能均需结合具体产品需求、账号体系、后端接口和发布配置进一步完善。
+- Case 03 使用 delay 模拟可取消的异步 Repository；Case 04 使用 Fake Repository 演示搜索状态流；Case 05 使用 JSONPlaceholder 公共演示 API。
+- Case 06 提供 Room v1→v2 Migration 和 Robolectric 测试；生产项目还需把真实 schema JSON 纳入版本控制，并覆盖所有仍受支持的升级路径。
+- Case 08 的 example.com Deep Link 是演示域名，不是经过 Digital Asset Links 验证的生产 App Link。
+- Case 14、17、20、22 仍需在真实手机/平板和不同系统版本上手工验证；Case 20 展示 BackHandler 基础返回处理，不包含完整 Predictive Back 手势进度动画。
+- Case 16 启用 R8 Release，CI 归档 mapping.txt；发布签名、渠道和 Baseline Profile 生成/宏基准测试不属于本 Sample 的自动完成范围。
+- Case 18 使用 Fake 远程快照写入 Room，演示本地单一数据源，不包含真实后端冲突解决、outbox、账号隔离和可靠重试。
+- Case 19 配置 Android/iOS KMP targets；Linux CI 只验证 Android 消费和共享 Kotlin 逻辑，不编译 iOS framework（需要 macOS/Xcode）。
+- Case 21 需要服务端生成 WebAuthn request JSON，并由依赖方服务端验证 authentication response、challenge、origin、RP ID 和签名；当前没有配套生产后端。
+- Case 22 使用系统 Photo Picker，不申请广泛媒体权限；长期后台访问需另行评估 URI 授权持久化。

@@ -135,3 +135,26 @@ WorkManager 提供 Java API。旧项目可先把一项可靠后台同步从 Serv
 练习：实现离线收藏同步，网络恢复后上传待办操作，服务端按 operationId 去重。思考：如果用户登出后旧账号的 Worker 仍在队列中，如何避免使用新账号凭据同步旧账号数据？
 
 [上一案例](../10-paging3/README.md) · [下一案例](../12-jetpack-compose/README.md)
+
+
+## 12. Sample Lab：WorkManager 唯一后台任务实战
+
+首页点击 `11 Work`，再点击 Enqueue catalog sync。示例创建 OneTimeWorkRequest，并通过 `enqueueUniqueWork(..., ExistingWorkPolicy.KEEP, ...)` 避免重复排队同名同步任务。
+
+源码阅读顺序：
+1. `CatalogSyncWorker.kt`：CoroutineWorker 执行可挂起工作，并返回 outputData。
+2. `Case11ViewModel.kt`：通过 WorkManager enqueue unique work。
+3. `Case11Fragment.kt`：观察 WorkInfo 状态并显示结果。
+4. `CatalogSyncWorkerTest.kt`：使用 TestListenableWorkerBuilder 验证输入和输出。
+
+### 12.1 运行验收
+
+- 点击 Enqueue catalog sync。
+- 观察 Queued → Running → Succeeded。
+- 成功后页面显示 Synced catalog-demo。
+- 快速重复点击时，KEEP 策略不会为同一个 unique work name 重复创建并行任务。
+- 执行 `gradle :app:testDebugUnitTest` 验证 Worker 输入/输出。
+
+### 12.2 适用边界
+
+WorkManager 适合需要可靠调度、可延迟、可约束和可重试的持久后台任务，不是精确闹钟，也不保证立即执行。生产同步应设计幂等、网络约束、退避重试和账号隔离；不要把短暂 UI 请求全部塞进 WorkManager。
