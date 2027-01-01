@@ -1,54 +1,105 @@
 > Android Modern · 案例 19 · 选修
 >
-> **内容状态：Guide（讲义已整理）**。是否已实现、运行和测试，请以本案例的实操记录为准。
+> **内容状态：Guide（详细讲义）**。Kotlin Multiplatform 插件与平台支持矩阵持续演进，实施前核对当前 Kotlin 官方文档。
 
-# 案例 19：Kotlin Multiplatform 跨平台边界（选修）
+# 案例 19：Kotlin Multiplatform 跨平台边界
 
-### 1. 要解决的问题
-重复规则导致 Android/iOS 行为差异；过度共享 UI 又牺牲平台体验。
+## 0. 学习目标
 
-### 2. 核心心智模型
-commonMain 放平台无关逻辑；androidMain/iosMain 实现平台能力；共享业务不要求共享 UI。
+理解 Kotlin Multiplatform（KMP）是共享 Kotlin 代码的工程方式，不意味着必须共享 UI，也不意味着所有平台 API 都能直接放进 commonMain。学会识别可共享业务逻辑、抽象平台能力、配置 source set 和编写 commonTest。
 
-### 3. 分步实施
-1. 挑纯模型/计算
-2. 抽象时钟等平台能力
-3. commonMain 实现规则
-4. 平台 source set 实现接口
-5. commonTest 验证。
+## 1. 什么适合共享
 
-### 4. 核心代码
-```kotlin
+适合：
+- 纯 Kotlin 业务规则、校验和计算。
+- 数据模型、序列化协议（确认库支持目标平台）。
+- Repository 接口与部分数据逻辑。
+- 不依赖 Android/iOS UI 的 use case。
+
+通常留在平台层：
+- Activity、Fragment、Compose UI / UIKit。
+- Android 权限、通知、相机、系统凭据。
+- iOS 原生生命周期和平台 SDK。
+- 强依赖某个平台 SDK 的实现。
+
+共享代码的价值是减少重复业务规则，不是追求共享比例最大化。
+
+## 2. Source Set 心智模型
+
+~~~text
+shared/
+  commonMain/      平台无关 API 与业务规则
+  commonTest/      共享测试
+  androidMain/     Android 实现
+  androidUnitTest/ Android 专属测试
+  iosMain/         iOS 平台实现
+  iosTest/         iOS 专属测试
+~~~
+
+具体 source set 名称与层级由 KMP Gradle 插件和目标配置决定。不要假设每个项目都必须有完全相同的目录结构。
+
+## 3. expect / actual 与依赖注入
+
+对于平台差异能力，可用接口注入，也可在确实需要时使用 expect/actual。
+
+~~~kotlin
 // commonMain
-interface Clock { fun nowMillis(): Long }
-class CouponRule(private val clock: Clock) {
- fun isValid(expireAt: Long) = clock.nowMillis() < expireAt
+interface Clock {
+    fun nowMillis(): Long
 }
-```
 
-**代码理解：** 谁创建和持有关键对象？它在哪个线程/协程执行？生命周期结束、请求取消或发生异常时会怎样？
+class CouponRule(private val clock: Clock) {
+    fun isValid(expireAt: Long): Boolean =
+        clock.nowMillis() < expireAt
+}
+~~~
 
-### 5. 独立练习
-共享商品模型、价格和优惠券规则；两端各自提供 Clock，UI 保持原生。
+Android 和 iOS 分别提供 Clock 实现。接口注入通常更容易测试，也更容易在不需要编译期平台分支时复用。expect/actual 适合平台实现与 API 形态紧密绑定的场景。
 
-### 6. 运行与测试验证
-commonTest 覆盖边界时间，并在 Android/iOS target 运行。
+## 4. commonTest
 
-### 7. 常见错误
-commonMain 不依赖 android.*；先验证依赖平台支持。
+~~~kotlin
+class CouponRuleTest {
+    @Test
+    fun expiresAtBoundaryIsInvalid() {
+        val clock = FakeClock(now = 100L)
+        val rule = CouponRule(clock)
+        assertFalse(rule.isValid(expireAt = 100L))
+    }
+}
+~~~
 
-### 8. 验收清单
-- [ ] 能用自己的话解释本课解决的问题和核心概念。
-- [ ] 能从空白文件按步骤完成最小实现。
-- [ ] 能处理至少一个失败、取消、重建或边界场景。
-- [ ] 有自动化测试或可重复的运行验证记录。
-- [ ] 能说明如何在现有 Java/XML 工程中渐进引入。
+用 FakeClock 控制时间，避免测试依赖真实系统时钟。共享测试应只使用 commonMain 可用的 API 和测试框架能力。
 
-### 9. 小测验
-哪些逻辑适合 commonMain，哪些留在平台层？
+## 5. 工程迁移策略
 
----
+1. 从一个纯逻辑模块开始，例如优惠券规则。
+2. 抽取公共模型和接口。
+3. Android 端先接入 shared module。
+4. 在 Android target 跑单元测试。
+5. 再配置 iOS target 和平台实现。
+6. 对比两端行为一致性。
+7. 只有共享逻辑稳定后，再考虑共享网络/存储实现。
 
----
+不要一开始就把整个 Android app 搬进 KMP。
+
+## 6. 常见错误
+
+- 在 commonMain import android.* 或 UIKit。
+- 为共享而共享 UI，牺牲平台体验。
+- 未确认第三方库支持 iOS target 就引入。
+- 把平台异常和线程模型假设隐藏在 common 代码。
+- 直接共享数据库实现，却没有验证平台驱动与迁移策略。
+- 只在 Android 测试，不验证 iOS target 编译。
+
+## 7. 验收与练习
+
+- [ ] 能判断哪些代码属于平台无关业务。
+- [ ] commonMain 不依赖 Android/iOS 专属 API。
+- [ ] 平台能力通过接口或 expect/actual 提供。
+- [ ] commonTest 覆盖边界规则。
+- [ ] Android 与 iOS target 均能构建（如工程已启用该目标）。
+
+练习：共享商品模型、价格计算和优惠券有效期规则；Android/iOS UI 保持原生。思考：一个业务规则依赖设备当前时区时，应该如何抽象时间与时区？
 
 [上一案例](../18-offline-first-catalog-app/README.md) · [下一案例](../20-edge-to-edge-window-insets-predictive-back/README.md)
