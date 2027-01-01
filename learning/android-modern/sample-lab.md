@@ -15,7 +15,8 @@
 | 07 | Case 07 DataStore 按钮 | Preferences DataStore、Repository、Flow、ViewModel 状态 | 默认值与偏好写入测试 |
 | 08 | Case 08 Navigation 按钮 | NavHost、导航图、稳定 ID 参数、Deep Link 输入校验与返回栈 | RouteParser 参数白名单单元测试 |
 | 09 | Case 09 Hilt 按钮 | Hilt Application、Activity/Fragment EntryPoint、SingletonComponent Module、HiltViewModel | Fake Repository ViewModel 测试 |
-| 10–22 | 暂无可运行实现 | 按实施路线逐案扩展 | 暂不标记 Implemented/Verified |
+| 10 | Case 10 Paging 按钮 | PagingSource、Pager、PagingDataAdapter、cachedIn、DiffUtil | paging-testing 滚动快照覆盖分页尾部 |
+| 11–22 | 暂无可运行实现 | 按实施路线逐案扩展 | 暂不标记 Implemented/Verified |
 
 案例 01–04 的代码是第一批可运行实现；只有 CI 的 Sample Lab job 成功后，才将该批代码记为 Verified。旋转、进程恢复等设备行为仍需按本页的手工矩阵验证。
 
@@ -39,7 +40,7 @@ samples/android-modern/
         └── test/
 ```
 
-这是一个用于案例 01–09 的基础 View 教学宿主，案例按独立 Fragment/状态对象隔离。案例 04 是可输入查询的 StateFlow 搜索演示；案例 05 接入 Retrofit/OkHttp 网络请求；案例 06 以 Room 作为本地商品数据源，并验证 1→2 数据库迁移；案例 07 通过 Preferences DataStore 保存主题偏好；案例 08 使用 Navigation Component 组织列表/详情目的地；案例 09 用 Hilt 管理网络 API、Repository 和 ViewModel 依赖。后续案例若引入独立 Gradle 插件、Compose 编译配置、Room schema 或特殊 manifest 能力，再拆成独立 module 或独立 sample；不要为模块数量而拆模块。
+这是一个用于案例 01–10 的基础 View 教学宿主，案例按独立 Fragment/状态对象隔离。案例 04 是可输入查询的 StateFlow 搜索演示；案例 05 接入 Retrofit/OkHttp 网络请求；案例 06 以 Room 作为本地商品数据源，并验证 1→2 数据库迁移；案例 07 通过 Preferences DataStore 保存主题偏好；案例 08 使用 Navigation Component 组织列表/详情目的地；案例 09 用 Hilt 管理网络 API、Repository 和 ViewModel 依赖；案例 10 使用 Paging 3 从确定性 Fake PagingSource 加载列表。后续案例若引入独立 Gradle 插件、Compose 编译配置、Room schema 或特殊 manifest 能力，再拆成独立 module 或独立 sample；不要为模块数量而拆模块。
 
 ## 环境基线
 
@@ -80,6 +81,7 @@ gradle :app:testDebugUnitTest
 | 08 | 点击 Open product p-100，再按系统返回 | Navigation 从列表进入详情，并正确弹回列表 |
 | 08 | 使用无效 productId 参数 | 目标页拒绝非法标识，不把外部 URI 当可信数据 |
 | 09 | 点击 Load injected repository | Hilt 自动提供 PostsRepository，页面展示请求结果或明确错误 |
+| 10 | 滚动 Paging 列表至底部 | 分页继续加载，列表项不重复，最终显示 Product 57 |
 
 **重要边界：**普通旋转验证配置变化；开发者选项中的“不要保留活动”可以辅助观察重建；系统进程回收需要通过真实任务恢复场景验证。强制停止应用不等于系统保存状态恢复。SavedStateHandle 不是数据库。
 
@@ -105,7 +107,7 @@ CI 使用同一版本基线执行上述任务。CI 成功证明构建和 JVM 单
 
 ## 已知限制
 
-- 目前实现案例 01–09；10–22 仍是 Guide。Case 04 通过 Fake Repository 演示 Flow/StateFlow/UDF；Case 05 依赖 JSONPlaceholder 公共演示 API，离线时应显示错误状态。
+- 目前实现案例 01–10；11–22 仍是 Guide。Case 04 通过 Fake Repository 演示 Flow/StateFlow/UDF；Case 05 依赖 JSONPlaceholder 公共演示 API，离线时应显示错误状态。
 - 示例为教学用途，不是生产级应用模板；未加入 Hilt、Navigation、网络、数据库、签名配置或发布渠道。
 - Case 03 使用 delay 模拟可取消的异步 Repository，不代表真实网络实现；测试覆盖成功、失败与取消，但不替代真实网络集成测试。
 - Case 04 使用 Fake Repository 展示搜索状态闭环、flatMapLatest 和旧请求取消，后续案例 05–10 会进一步接入真实数据层。
