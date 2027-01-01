@@ -1,6 +1,6 @@
 # Android Modern 22 Case 标准化差距审计
 
-> 审计基线：`main`，commit `6dbe5435b5c3b13ab4406370dba3d61043e3287e`（2027-01-01）。
+> 初始差距基线：PR #18 前的 main。当前复核分支基于 PR #19 合并后的 main（`719d537f65f63d12c5a643d491de54c59a7c4d7d`）。
 >
 > 本表记录的是本轮标准化开始前的证据，不代表已达成统一标准。详细门槛见[统一交付与验收标准](case-standard.md)。
 
@@ -49,7 +49,7 @@ Android Modern Sample Lab job 当前执行：
 
 因此当前 CI 不能证明 Case 12/13 UI 测试在模拟器通过，也不能替代 Case 14/17/20/22 的设备矩阵、Case 19 的 iOS framework 构建或 Case 21 的真实服务端认证。
 
-## 分批实施顺序
+## 统一交付复核进度
 
 1. **Batch A — 标准与可审计性**：建立统一标准、差距矩阵，并让文档 CI 校验这两份基线文件。
 2. **Batch B — 教学结构补齐**：逐个 Case 补基础/完整实现对照和 Wrong → Fixed；同步 Sample Lab 入口、重置说明。
@@ -58,13 +58,38 @@ Android Modern Sample Lab job 当前执行：
 
 每批以 PR 交付，避免把 22 个案例的教学重构、测试改造和 CI 调整混成无法定位的单次大改。
 
-## Batch B 进度（本 PR）
 
-| Case | 已补齐内容 | 仍待完成 |
+## 本轮统一标准化状态
+
+本分支将 22 个案例统一补充 Minimum / Complete / Wrong → Fixed 教学章节，并扩展文档校验器覆盖全部 22 个案例。Case 01–04 的对应章节已随 PR #19 合并；Case 05–22 在本分支补齐。文档结构齐全不代表所有工程与设备验收缺口已经消失。
+
+| Case | 当前可证明的自动化/外部验证 | 仍需明确保留的边界 |
 |---|---|---|
-| 01 | Minimum/Complete 对照；Binding 生命周期 Wrong → Fixed；明确当前只有手工验收 | 自动化生命周期回归测试（Batch C） |
-| 02 | Minimum/Complete 对照；普通 ViewModel 字段丢失状态 Wrong → Fixed；说明单元测试与真实进程恢复边界 | 真实任务恢复验证与更强恢复测试（Batch C） |
-| 03 | Minimum/Complete 对照；吞掉 CancellationException Wrong → Fixed；关联成功/失败/取消测试 | 扩展重复请求替换和作用域销毁测试（后续复核） |
-| 04 | Minimum/Complete 对照；并发旧请求覆盖新结果 Wrong → Fixed；关联 latest-wins 测试 | 可补 UI 层状态展示测试；当前 ViewModel 测试不等于 UI 测试 |
+| 01 | 无专属自动化生命周期测试；手工矩阵 | 后续可补 Fragment View 生命周期自动化测试 |
+| 02 | QueryViewModelTest 已核对真实测试名 | 单元测试不模拟系统进程死亡/任务恢复 |
+| 03 | Case03ViewModelTest 已核对成功、失败、取消测试 | 未覆盖所有作用域销毁/并发替换场景 |
+| 04 | ProductSearchViewModelTest 已核对成功、失败、latest query 测试 | ViewModel 测试不等于 UI 展示测试 |
+| 05 | PostsRepositoryTest + MockWebServer（按现有课程记录） | 公共演示 API 非 SLA；需核对完整错误矩阵 |
+| 06 | CatalogDatabaseTest / Robolectric 迁移与 DAO 测试 | 当前样例 1→2 不代表所有生产迁移路径 |
+| 07 | DataStore 默认值/写入测试（按现有课程记录） | 不代表多进程一致性 |
+| 08 | ProductRouteParserTest | example.com 未验证 App Links |
+| 09 | Fake Repository ViewModel 测试、Hilt 构建验证 | 构建通过不证明 Scope 设计无泄漏 |
+| 10 | Paging 测试覆盖 Fake 数据分页尾部（按现有课程记录） | 不证明真实 cursor API/RemoteMediator |
+| 11 | CatalogSyncWorkerTest / TestListenableWorker | 不保证系统精确调度时刻或服务端幂等 |
+| 12 | Compose UI 测试源码存在 | 当前 CI 编译 AndroidTest，不代表 connected UI 已执行 |
+| 13 | Compose 状态/导航 UI 测试源码存在 | 当前 CI 编译 AndroidTest，不代表 connected UI 已执行 |
+| 14 | 手工互操作验证 | 缺少专属自动化生命周期执行证据 |
+| 15 | Case15ViewModelTest | Fake 单元测试不等于 UI/E2E |
+| 16 | Release 构建与 mapping 检查 | 未执行 Baseline Profile/Macrobenchmark 性能实测 |
+| 17 | 手工窗口尺寸矩阵 | 仍需覆盖真实分屏/折叠设备 |
+| 18 | Fake 远程快照 + Room 本地数据测试 | 未实现生产 outbox、账号隔离、冲突解决与可靠重试 |
+| 19 | Android 共享逻辑测试 | Linux CI 不编译 iOS framework；需 macOS/Xcode |
+| 20 | 手工 Insets/返回矩阵 | 示例不包含完整 Predictive Back 进度动画 |
+| 21 | 请求输入校验单元测试 | 需要真实 RP 服务端和设备凭据提供方验证 |
+| 22 | URI/选择逻辑与设备手工验收 | provider 授权生命周期需设备验证 |
 
-本批只覆盖 Case 01–04 的教学文档闭环，不把它们标记为 Standardized：Case 01 自动化测试缺口、Case 02 真实恢复边界、各案例更广泛的设备验收仍需后续处理。
+### 本次统一 PR 的验收口径
+
+- 文档校验器必须逐项检查 22 个案例均包含统一教学章节。
+- 不为未执行的 UI 测试、未配置的 iOS 构建、未接入的生产服务端或未完成的设备矩阵添加 Verified 标签。
+- 只有代码、测试、CI 和必要外部验收证据一致时，才更新案例成熟度；当前统一文档补齐不自动等于 22 个案例全部 Standardized。
