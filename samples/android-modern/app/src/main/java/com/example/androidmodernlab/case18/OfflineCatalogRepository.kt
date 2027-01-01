@@ -1,10 +1,12 @@
 package com.example.androidmodernlab.case18
+import androidx.room.RoomDatabase
 import androidx.room.withTransaction
 import com.example.androidmodernlab.case06.CatalogProductDao
 import com.example.androidmodernlab.case06.ProductEntity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 class OfflineCatalogRepository(
+ private val database: RoomDatabase,
  private val dao: CatalogProductDao,
  private val fetchSnapshot: suspend () -> List<ProductEntity> = {
   delay(250)
@@ -17,7 +19,7 @@ class OfflineCatalogRepository(
 ) {
  fun observeCatalog(): Flow<List<ProductEntity>> = dao.observeProducts()
  /** Fetch first, then atomically replace the complete snapshot; failed fetch keeps old cache. */
- suspend fun refresh(database: androidx.room.RoomDatabase) {
+ suspend fun refresh() {
   val snapshot = fetchSnapshot()
   require(snapshot.map { it.id }.distinct().size == snapshot.size) { "Remote snapshot contains duplicate product IDs" }
   database.withTransaction {
