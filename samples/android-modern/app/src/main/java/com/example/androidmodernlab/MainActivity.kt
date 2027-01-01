@@ -1,5 +1,6 @@
 package com.example.androidmodernlab
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
@@ -12,6 +13,7 @@ import com.example.androidmodernlab.case04.Case04Fragment
 import com.example.androidmodernlab.case05.Case05Fragment
 import com.example.androidmodernlab.case06.Case06Fragment
 import com.example.androidmodernlab.case07.Case07Fragment
+import com.example.androidmodernlab.case08.Case08Activity
 import com.example.androidmodernlab.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
@@ -29,6 +31,7 @@ class MainActivity : AppCompatActivity() {
         binding.case05Button.setOnClickListener { showCase { Case05Fragment() } }
         binding.case06Button.setOnClickListener { showCase { Case06Fragment() } }
         binding.case07Button.setOnClickListener { showCase { Case07Fragment() } }
+        binding.case08Button.setOnClickListener { startActivity(Intent(this, Case08Activity::class.java)) }
         if (savedInstanceState == null) showCase { Case01Fragment() }
     }
 
