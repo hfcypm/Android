@@ -139,6 +139,6 @@ Activity Result API 同样可用于 Java Activity/Fragment。可以先把旧的 
 
 ## 12. Sample Lab：Photo Picker 与最小权限
 
-首页点击 \`22 Picker\`，可以选择单张或最多五张图片。使用 Activity Result 的 PickVisualMedia / PickMultipleVisualMedia；示例没有申请 READ_MEDIA_IMAGES 或 READ_EXTERNAL_STORAGE。
+首页点击 `22 Picker`，可以选择单张或最多五张图片。使用 Activity Result 的 PickVisualMedia / PickMultipleVisualMedia；示例没有申请 READ_MEDIA_IMAGES 或 READ_EXTERNAL_STORAGE。
 
 设备验收：选择图片、取消选择、从系统返回；确认 URI 被显示且取消不崩溃。若业务要长期后台读取，需根据系统版本与 Picker 返回的授权能力评估是否持久化 URI 权限；不要为了展示图片而默认申请整个媒体库权限。
