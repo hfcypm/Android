@@ -15,18 +15,35 @@ import kotlinx.coroutines.launch
 class Case03Fragment : Fragment() {
     private var _binding: FragmentCase03Binding? = null
     private val binding get() = checkNotNull(_binding)
-    private val viewModel: Case03ViewModel by viewModels { Case03ViewModelFactory(DemoGreetingRepository()) }
+    private val viewModel: Case03ViewModel by viewModels {
+        Case03ViewModelFactory(DemoGreetingRepository())
+    }
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
         _binding = FragmentCase03Binding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.loadButton.setOnClickListener { viewModel.load() }
+        binding.cancelButton.setOnClickListener { viewModel.cancelLoad() }
+
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.message.collect { binding.statusText.text = it }
+                viewModel.uiState.collect { state ->
+                    binding.statusText.text = when (state) {
+                        GreetingUiState.Idle -> "Ready. Tap Load to start."
+                        GreetingUiState.Loading -> "Loading…"
+                        is GreetingUiState.Success -> state.message
+                        is GreetingUiState.Error -> "Load failed: " + state.message
+                    }
+                    binding.loadButton.isEnabled = state !is GreetingUiState.Loading
+                    binding.cancelButton.isEnabled = state is GreetingUiState.Loading
+                }
             }
         }
     }
