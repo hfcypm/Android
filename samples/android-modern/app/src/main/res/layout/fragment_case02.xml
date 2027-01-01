@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="24dp">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Case 02 · ViewModel + SavedStateHandle" android:textSize="18sp" />
+    <EditText android:id="@+id/queryInput" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="Type a query" android:singleLine="true" />
+    <TextView android:id="@+id/queryOutput" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Restored query appears here" />
+</LinearLayout>

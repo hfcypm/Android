@@ -1,0 +1,33 @@
+package com.example.androidmodernlab
+
+import android.os.Bundle
+import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.commit
+import com.example.androidmodernlab.case01.Case01Fragment
+import com.example.androidmodernlab.case02.Case02Fragment
+import com.example.androidmodernlab.case03.Case03Fragment
+import com.example.androidmodernlab.case04.Case04Fragment
+import com.example.androidmodernlab.databinding.ActivityMainBinding
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityMainBinding
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        binding.case01Button.setOnClickListener { showCase { Case01Fragment() } }
+        binding.case02Button.setOnClickListener { showCase { Case02Fragment() } }
+        binding.case03Button.setOnClickListener { showCase { Case03Fragment() } }
+        binding.case04Button.setOnClickListener { showCase { Case04Fragment() } }
+        if (savedInstanceState == null) showCase { Case01Fragment() }
+    }
+
+    private fun showCase(create: () -> Fragment) {
+        supportFragmentManager.commit {
+            setReorderingAllowed(true)
+            replace(binding.contentContainer.id, create())
+        }
+    }
+}

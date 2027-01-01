@@ -522,3 +522,8 @@ private lateinit var binding: FragmentProductBinding
 ---
 
 [返回案例目录](../README.md) · [Android Modern 专题入口](../../README.md)
+
+
+## 可运行 Sample
+
+本课对应的最小可运行实现位于 [Case 01 源码](https://github.com/hfcypm/Android/tree/main/samples/android-modern/app/src/main/java/com/example/androidmodernlab/case01)。请结合[案例实验室说明](../../sample-lab.md)运行和验收；Sample 是教学实现，不替代本课的独立练习。

@@ -1,0 +1,94 @@
+# Android Modern 可运行案例实验室
+
+本目录对应的课程文档位于 `learning/android-modern/cases/`；可运行代码位于仓库根目录 `samples/android-modern/`。两者分开维护：课程负责解释原理，Sample 负责提供可启动、可调试、可测试的最小实现。
+
+## 当前实现范围
+
+| 案例 | 可运行入口 | 重点 | 自动化验证 |
+|---|---|---|---|
+| 01 | Case 01 按钮 | Fragment View 生命周期、Binding 创建与释放 | 编译 + 人工旋转/切换验证 |
+| 02 | Case 02 输入框 | ViewModel、SavedStateHandle、生命周期收集 | SavedStateHandle 单元测试 |
+| 03 | Case 03 Load 按钮 | viewModelScope、Repository suspend API、取消异常传播 | Fake Repository 单元测试 |
+| 04 | Case 04 Increment/Reset | Action → ViewModel → StateFlow<UiState> → UI | 状态转移单元测试 |
+| 05–22 | 暂无可运行实现 | 按实施路线逐案扩展 | 暂不标记 Implemented/Verified |
+
+案例 01–04 的代码是第一批可运行实现；只有 CI 的 Sample Lab job 成功后，才将该批代码记为 Verified。旋转、进程恢复等设备行为仍需按本页的手工矩阵验证。
+
+## 工程结构
+
+```text
+samples/android-modern/
+├── settings.gradle.kts
+├── build.gradle.kts
+├── gradle.properties
+└── app/
+    └── src/
+        ├── main/
+        │   ├── java/com/example/androidmodernlab/
+        │   │   ├── MainActivity.kt
+        │   │   ├── case01/
+        │   │   ├── case02/
+        │   │   ├── case03/
+        │   │   └── case04/
+        │   └── res/layout/
+        └── test/
+```
+
+这是一个用于前四课的单 App 教学宿主，四个案例按独立 Fragment/状态对象隔离。后续案例若引入独立 Gradle 插件、Compose 编译配置、Room schema 或特殊 manifest 能力，再拆成独立 module 或独立 sample；不要为模块数量而拆模块。
+
+## 环境基线
+
+详见[版本兼容矩阵](compatibility-matrix.md)。当前 Sample Lab 基线：JDK 17、Gradle 8.13、AGP 8.13.2、Kotlin 2.2.21、compileSdk 36。版本是本示例工程的可复现基线，不代表所有现有 Android 项目都应立即升级到这些版本。
+
+## 本地运行
+
+在仓库根目录执行：
+
+```bash
+cd samples/android-modern
+gradle :app:assembleDebug
+gradle :app:testDebugUnitTest
+```
+
+如果本机没有 Gradle 8.13，请先安装/切换到版本矩阵所列版本。安装 Android SDK Platform 36，并在 Android Studio 中打开 `samples/android-modern` 目录。构建产物位于 `app/build/outputs/apk/debug/app-debug.apk`。
+
+## 手工验证矩阵
+
+| 案例 | 操作 | 预期结果 |
+|---|---|---|
+| 01 | 点击 Update view，再切换到其他案例并返回 | 新 View 正常显示；旧 Binding 不被复用 |
+| 01 | 旋转设备 | Fragment View 重建后按钮仍可用，无旧 View 引用崩溃 |
+| 02 | 输入关键词并旋转设备 | ViewModel 保留当前查询；输入框与状态一致 |
+| 02 | 切换其他案例再返回 | 新 Fragment 实例按新的导航操作创建；不要把此场景误认为 SavedStateHandle 进程恢复测试 |
+| 03 | 点击 Load | 先显示 Loading，随后显示 Repository 返回值 |
+| 03 | 快速离开页面 | View 订阅随 viewLifecycleOwner 停止；ViewModel 作用域随 ViewModel 生命周期管理 |
+| 04 | 连续点击 Increment，再点击 Reset | UI 始终由完整 UiState 驱动，计数和消息一致 |
+
+**重要边界：**普通旋转验证配置变化；开发者选项中的“不要保留活动”可以辅助观察重建；系统进程回收需要通过真实任务恢复场景验证。强制停止应用不等于系统保存状态恢复。SavedStateHandle 不是数据库。
+
+## 运行与测试命令
+
+```bash
+gradle :app:testDebugUnitTest
+gradle :app:assembleDebug
+```
+
+CI 使用同一版本基线执行上述任务。CI 成功证明构建和 JVM 单元测试通过，不等于所有真实设备行为已完成手工验收。
+
+## 扩展新案例的约定
+
+1. 在对应 `caseXX/` 包中实现页面与状态逻辑，避免把所有代码堆进 MainActivity。
+2. View 层使用 View Binding；Fragment 在 `onDestroyView()` 释放 Binding。
+3. 页面状态由 ViewModel/状态持有者暴露不可变 StateFlow；UI 只发送 Action。
+4. Flow 收集使用 `viewLifecycleOwner.repeatOnLifecycle(STARTED)`。
+5. 依赖通过构造函数注入；测试用 Fake，不依赖真实网络或真实时钟。
+6. 为每个状态转移、失败分支、取消边界补单元测试。
+7. 在对应课程文档中补充可运行代码链接、实现解释、测试步骤与已知限制。
+8. 只有 CI 和必要的手工验收均有记录时，才更新成熟度状态。
+
+## 已知限制
+
+- 目前仅实现案例 01–04；05–22 仍是 Guide。
+- 示例为教学用途，不是生产级应用模板；未加入 Hilt、Navigation、网络、数据库、签名配置或发布渠道。
+- Case 03 使用短延迟模拟异步 Repository，不代表真实网络实现。
+- Case 04 使用计数器展示 UDF 状态闭环，后续案例 05–10 会把它扩展为真实数据流。

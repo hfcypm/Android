@@ -35,6 +35,13 @@
 - [案例目录](cases/README.md)
 - [综合实战 Lab](lab/README.md)
 
+## 可运行案例与学习验收
+
+- [可运行案例实验室](sample-lab.md)：案例 01–04 的源码入口、运行命令和手工验证矩阵。
+- [版本兼容矩阵](compatibility-matrix.md)：记录 Sample Lab 的 JDK/Gradle/AGP/Kotlin/SDK 基线。
+- [案例实现路线](implementation-roadmap.md)：05–22 的分批实现边界与交付条件。
+- [个人学习进度记录](practice-tracker.md)：只有学习者本人完成并留存证据后才更新。
+
 ## 学习阶段
 
 | 阶段 | 案例 | 目标 |

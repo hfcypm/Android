@@ -194,3 +194,8 @@ override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 4. 如果恢复的 productId 已经被服务端删除，UI 应如何展示？
 
 [上一案例](../01-view-binding-fragment-lifecycle/README.md) · [下一案例](../03-coroutines-structured-concurrency/README.md)
+
+
+## 可运行 Sample
+
+本课对应的最小可运行实现位于 [Case 02 源码](https://github.com/hfcypm/Android/tree/main/samples/android-modern/app/src/main/java/com/example/androidmodernlab/case02)。请结合[案例实验室说明](../../sample-lab.md)运行和验收；Sample 是教学实现，不替代本课的独立练习。
