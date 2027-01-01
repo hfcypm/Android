@@ -131,8 +131,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          working-directory: samples/android-modern
-          script: gradle :app:connectedDebugAndroidTest --stacktrace
+          script: cd samples/android-modern && gradle :app:connectedDebugAndroidTest --stacktrace
 
       - name: Upload sample APKs, R8 mapping, and test reports
         if: always()
