@@ -61,6 +61,15 @@ nav:
       - 学习路线: docs/learning-roadmap.md
       - 文档标准: docs/documentation-standard.md
       - 技术矩阵: docs/technology-matrix.md
+  - CI/CD 工程实践:
+      - 从零到进阶: docs/ci-from-zero-to-advanced.md
+      - Android 测试体系: docs/ci-android-testing.md
+      - Workflow 安全与权限: docs/ci-workflow-security.md
+      - Gradle 性能优化: docs/ci-gradle-performance.md
+      - CI 失败诊断: docs/ci-failure-diagnosis.md
+      - Android 发布流水线: docs/ci-release-pipeline.md
+      - 可复用 CI 架构: docs/ci-reusable-architecture.md
+      - CI 实战 Lab: docs/ci-hands-on-lab.md
   - Gradle 工程化:
       - 专题首页: learning/gradle/README.md
       - 课程目录: learning/gradle/lessons/README.md

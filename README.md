@@ -40,6 +40,8 @@ flowchart LR
 - [Android 技术矩阵](docs/technology-matrix.md)
 - [Gradle 专题](learning/gradle/README.md)
 - [Android Modern 专题](learning/android-modern/README.md)
+- [CI/CD 从零到进阶](docs/ci-from-zero-to-advanced.md)
+- [CI 实战 Lab](docs/ci-hands-on-lab.md)
 
 ## 仓库结构
 
