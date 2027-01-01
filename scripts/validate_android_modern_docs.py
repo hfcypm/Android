@@ -27,9 +27,8 @@ for number, slug in enumerate(SLUGS, 1):
         errors.append(f"Case {number:02d} missing maturity label")
     if f"./{slug}/README.md" not in index_text:
         errors.append(f"Case index missing {slug}")
-    if ("统一实验交付：基础版、完整实现与 Wrong → Fixed" not in content
-            and "标准化实验：Minimum / Complete / Wrong → Fixed" not in content):
-        errors.append(f"Case {number:02d} missing standardized teaching workflow")
+    # Validate the required teaching content below instead of enforcing one
+    # exact heading string; comprehensive cases may use a descriptive heading.
     if ("Minimum" not in content and "基础实现" not in content):
         errors.append(f"Case {number:02d} missing Minimum implementation")
     if ("Complete" not in content and "完整实现" not in content):
