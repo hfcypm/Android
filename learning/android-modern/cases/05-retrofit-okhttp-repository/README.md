@@ -1,56 +1,200 @@
 > Android Modern · 案例 05 · 基础
 >
-> **内容状态：Guide（讲义已整理）**。是否已实现、运行和测试，请以本案例的实操记录为准。
+> **内容状态：Guide（详细讲义）**。依赖版本以项目版本目录和官方兼容矩阵为准。
 
 # 案例 05：Retrofit、OkHttp 与 Repository
 
-### 1. 要解决的问题
-Activity 直接请求和解析 JSON，网络细节与 UI 耦合。
+## 0. 学习目标
 
-### 2. 核心心智模型
-Retrofit 描述 API；OkHttp 负责请求执行；DTO 贴近协议，Domain Model 面向业务。
+从 Activity 直接请求 URL、解析 JSON 的旧方式，迁移到职责清晰的网络层：Retrofit 描述 API，OkHttp 执行 HTTP 请求，DTO 表达服务端协议，Repository 向业务层提供稳定模型。
 
-### 3. 分步实施
-1. 定义 DTO/API
-2. 配置超时和脱敏日志
-3. 创建 Retrofit
-4. Repository 转换模型
-5. 映射错误
-6. MockWebServer 测试。
+## 1. 网络分层
 
-### 4. 核心代码
-```kotlin
+~~~mermaid
+flowchart TD
+  UI["Fragment / Compose"] --> VM["ViewModel"]
+  VM --> R["ProductRepository"]
+  R --> API["Retrofit API interface"]
+  API --> O["OkHttpClient"]
+  O --> S["Remote API"]
+  R --> M["Domain Model"]
+~~~
+
+职责：
+- Retrofit：把接口声明转换成 HTTP 请求/响应调用。
+- OkHttp：连接池、超时、拦截器、缓存、TLS、请求执行。
+- DTO：贴近 JSON 字段和后端协议。
+- Domain Model：贴近应用业务概念。
+- Repository：协调远程/本地数据、转换模型、统一错误边界。
+
+不要让 Fragment 知道 URL、HTTP 状态码或 JSON 字段名。
+
+## 2. 定义 DTO 与 API
+
+~~~kotlin
+data class ProductDto(
+    val id: String,
+    val title: String,
+    val price_cents: Long
+)
+
 interface ProductApi {
- @GET("products/{id}") suspend fun get(@Path("id") id: String): ProductDto
+    @GET("products/{id}")
+    suspend fun getProduct(@Path("id") id: String): ProductDto
+
+    @GET("products")
+    suspend fun searchProducts(
+        @Query("q") query: String,
+        @Query("page") page: Int
+    ): ProductPageDto
 }
-class ProductRepo(private val api: ProductApi) {
- suspend fun get(id: String) = api.get(id).toDomain()
+~~~
+
+DTO 字段应按服务端协议设计，可使用 SerializedName 或 SerialName 适配不一致命名。不要把服务端 DTO 直接作为长期 UI Model，否则后端字段调整会扩散到页面。
+
+## 3. 创建 OkHttp 与 Retrofit
+
+~~~kotlin
+val okHttpClient = OkHttpClient.Builder()
+    .connectTimeout(10, TimeUnit.SECONDS)
+    .readTimeout(20, TimeUnit.SECONDS)
+    .writeTimeout(20, TimeUnit.SECONDS)
+    .build()
+
+val retrofit = Retrofit.Builder()
+    .baseUrl("https://api.example.com/")
+    .client(okHttpClient)
+    .addConverterFactory(MoshiConverterFactory.create())
+    .build()
+
+val productApi = retrofit.create(ProductApi::class.java)
+~~~
+
+注意：
+- baseUrl 必须以 / 结尾。
+- 超时应按接口特点设置，不应一律无限延长。
+- 生产环境必须 HTTPS；不要通过信任所有证书的 TrustManager 绕过 TLS 校验。
+- 客户端不能把 API key、长期密钥当作安全秘密；客户端包可被分析。
+- 日志拦截器只在开发环境按需启用，并对 Authorization、Cookie、个人信息和响应体脱敏。
+
+## 4. DTO 转换为业务模型
+
+~~~kotlin
+data class Product(
+    val id: String,
+    val name: String,
+    val priceCents: Long
+)
+
+fun ProductDto.toDomain() = Product(
+    id = id,
+    name = title,
+    priceCents = price_cents
+)
+~~~
+
+金额优先用最小货币单位整数或 BigDecimal 表达，避免用 Double 直接做财务精度计算。格式化应结合 Locale/Currency，而不是把货币符号硬编码进通用业务模型。
+
+## 5. Repository 统一错误边界
+
+~~~kotlin
+sealed interface DataResult<out T> {
+    data class Success<T>(val data: T) : DataResult<T>
+    data class Failure(val reason: FailureReason) : DataResult<Nothing>
 }
-```
 
-**代码理解：** 谁创建和持有关键对象？它在哪个线程/协程执行？生命周期结束、请求取消或发生异常时会怎样？
+enum class FailureReason { Network, Unauthorized, NotFound, Server, InvalidResponse }
 
-### 5. 独立练习
-实现列表、详情、搜索和统一错误类型。
+class ProductRepository(private val api: ProductApi) {
+    suspend fun getProduct(id: String): DataResult<Product> =
+        try {
+            DataResult.Success(api.getProduct(id).toDomain())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: HttpException) {
+            val reason = when (e.code()) {
+                401, 403 -> FailureReason.Unauthorized
+                404 -> FailureReason.NotFound
+                in 500..599 -> FailureReason.Server
+                else -> FailureReason.InvalidResponse
+            }
+            DataResult.Failure(reason)
+        } catch (e: IOException) {
+            DataResult.Failure(FailureReason.Network)
+        }
+}
+~~~
 
-### 6. 运行与测试验证
-MockWebServer 返回 200/401/500/超时/非法 JSON。
+真实项目还需决定错误体解析、业务错误码、重试策略和可观测性。不要把所有异常都映射成“网络错误”，也不要将原始异常堆栈直接显示给用户。
 
-### 7. 常见错误
-日志不打印 Token；DTO/Response 不直接泄漏给 UI。
+## 6. 拦截器与认证
 
-### 8. 验收清单
-- [ ] 能用自己的话解释本课解决的问题和核心概念。
-- [ ] 能从空白文件按步骤完成最小实现。
-- [ ] 能处理至少一个失败、取消、重建或边界场景。
-- [ ] 有自动化测试或可重复的运行验证记录。
-- [ ] 能说明如何在现有 Java/XML 工程中渐进引入。
+- Application Interceptor：适合统一添加 Header、日志、请求标识。
+- Network Interceptor：观察真实网络交换过程，使用场景更具体。
+- Authenticator：适合处理服务端 401 后的认证挑战/刷新流程，必须避免刷新请求自身循环。
+- Token 刷新要处理并发：多个请求同时过期时应尽量合并刷新，失败时清理会话并回到登录流程。
+- 日志严禁输出完整 Token、密码、身份证明或敏感响应。
 
-### 9. 小测验
-为什么 DTO 与业务 Model 分离？
+## 7. 测试：MockWebServer
 
----
+用 MockWebServer 替代真实服务器，验证请求路径、Header、查询参数和响应解析。
 
----
+~~~kotlin
+@Test
+fun getProduct_mapsResponse() = runTest {
+    server.enqueue(
+        MockResponse()
+            .setResponseCode(200)
+            .setBody("""{"id":"p1","title":"Keyboard","price_cents":12900}""")
+    )
+
+    val result = repository.getProduct("p1")
+
+    assertEquals("Keyboard", (result as DataResult.Success).data.name)
+    val request = server.takeRequest()
+    assertEquals("/products/p1", request.path)
+}
+~~~
+
+还应覆盖 401、404、500、超时、断网、非法 JSON、空字段和慢响应取消。测试响应 JSON 要与实际序列化配置一致。
+
+## 8. 常见错误
+
+- DTO 直接传到 UI，导致后端协议渗入页面。
+- baseUrl 缺少末尾 /。
+- 把所有错误统一当作网络错误。
+- 在生产版本打印 Authorization Header。
+- 为“解决证书问题”关闭证书校验。
+- 每个页面创建一个 OkHttpClient，失去连接池复用。
+- 在 Repository 吞掉 CancellationException。
+- 将金额用 Double 累加或比较。
+- 在 ViewModel 中拼接 URL 和 JSON。
+
+## 9. 实操步骤
+
+1. 定义 ProductDto、ProductApi。
+2. 创建单例 OkHttpClient 和 Retrofit provider。
+3. 为开发日志配置脱敏拦截器。
+4. 编写 DTO → Domain mapper。
+5. 创建 Repository，映射网络错误。
+6. ViewModel 只调用 Repository，不直接依赖 Retrofit。
+7. 用 MockWebServer 验证请求与异常路径。
+
+## 10. Java 项目迁移
+
+可先在 Java 项目中创建 Retrofit API 和 Repository，Java 调用普通回调接口；再逐步把 Repository 封装为 Kotlin suspend API。不要让迁移同时改变后端协议、页面架构和网络库，分阶段降低风险。
+
+## 11. 验收与练习
+
+- [ ] 能说清 Retrofit 与 OkHttp 的职责差异。
+- [ ] DTO 与业务 Model 分离。
+- [ ] 网络错误映射为稳定的业务错误类型。
+- [ ] 认证日志完成脱敏。
+- [ ] MockWebServer 覆盖成功、授权失败、服务器失败和非法 JSON。
+- [ ] 取消请求不会被转成普通错误状态。
+
+练习：实现商品列表、详情和搜索接口，增加统一 requestId、认证 Header 和 401 刷新策略设计。
+
+思考：如果一个请求返回 200，但业务 JSON 表示库存不足，应该在哪一层映射成业务错误？
 
 [上一案例](../04-flow-stateflow-udf/README.md) · [下一案例](../06-room-sql-migration/README.md)
