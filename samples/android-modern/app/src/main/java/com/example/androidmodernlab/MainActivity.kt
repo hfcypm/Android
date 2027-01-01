@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.commit
+import dagger.hilt.android.AndroidEntryPoint
 import com.example.androidmodernlab.case01.Case01Fragment
 import com.example.androidmodernlab.case01.Case01JavaFragment
 import com.example.androidmodernlab.case02.Case02Fragment
@@ -17,6 +18,7 @@ import com.example.androidmodernlab.case08.Case08Activity
 import com.example.androidmodernlab.case09.Case09Fragment
 import com.example.androidmodernlab.databinding.ActivityMainBinding
 
+@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
 
