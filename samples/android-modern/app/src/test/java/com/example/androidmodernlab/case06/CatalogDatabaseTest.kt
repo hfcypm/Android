@@ -84,19 +84,19 @@ class CatalogDatabaseTest {
 }
 
 @Entity(tableName = "products")
-private data class ProductEntityV1(
+data class ProductEntityV1(
     @PrimaryKey val id: String,
     val title: String,
     val isFavorite: Boolean
 )
 
 @Dao
-private interface ProductDaoV1 {
+interface ProductDaoV1 {
     @Insert
     suspend fun insert(product: ProductEntityV1)
 }
 
 @Database(entities = [ProductEntityV1::class], version = 1, exportSchema = false)
-private abstract class CatalogDatabaseV1 : RoomDatabase() {
+abstract class CatalogDatabaseV1 : RoomDatabase() {
     abstract fun productDao(): ProductDaoV1
 }
