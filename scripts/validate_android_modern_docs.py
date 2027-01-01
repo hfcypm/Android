@@ -45,7 +45,7 @@ for number, title in (
 
 for path, label in (
     (base / "README.md", "22 个案例目录"),
-    (base / "cases/README.md", "进阶实战案例"),
+    (base / "cases/README.md", "Android 现代化进阶案例"),
 ):
     if path.exists() and label not in path.read_text(encoding="utf-8"):
         errors.append(f"Index {path.relative_to(root)} missing label: {label}")
@@ -54,4 +54,4 @@ if errors:
     print("\n".join("ERROR: " + error for error in errors))
     sys.exit(1)
 
-print("Validated Android modern curriculum: 19 core walkthroughs, 19 case summaries, and 3 advanced cases.")
+print("Validated Android modern curriculum: 19 core walkthroughs, 19 case summaries, and 3 advanced cases (22 total).")
