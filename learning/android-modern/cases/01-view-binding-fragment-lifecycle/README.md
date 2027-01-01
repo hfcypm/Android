@@ -940,19 +940,19 @@ gradle :app:installDebug
 
 ## 23. Sample Lab：Java Fragment 与 RecyclerView ViewHolder 实战
 
-除 Kotlin 基础实现外，Sample Lab 还提供了可以从主菜单进入的 Java 版本。点击首页的 \`01J\` 按钮即可运行。
+除 Kotlin 基础实现外，Sample Lab 还提供了可以从主菜单进入的 Java 版本。点击首页的 `01J` 按钮即可运行。
 
 源码位置：
-- Java Fragment：\`samples/android-modern/app/src/main/java/com/example/androidmodernlab/case01/Case01JavaFragment.java\`
-- Java Adapter：\`samples/android-modern/app/src/main/java/com/example/androidmodernlab/case01/Case01ProductAdapter.java\`
-- Fragment 布局：\`samples/android-modern/app/src/main/res/layout/fragment_case01_java.xml\`
-- Item 布局：\`samples/android-modern/app/src/main/res/layout/item_case01_product.xml\`
+- Java Fragment：`samples/android-modern/app/src/main/java/com/example/androidmodernlab/case01/Case01JavaFragment.java`
+- Java Adapter：`samples/android-modern/app/src/main/java/com/example/androidmodernlab/case01/Case01ProductAdapter.java`
+- Fragment 布局：`samples/android-modern/app/src/main/res/layout/fragment_case01_java.xml`
+- Item 布局：`samples/android-modern/app/src/main/res/layout/item_case01_product.xml`
 
 ### 23.1 Java Fragment 的 Binding 生命周期
 
-Java 的 View Binding 类与 Kotlin 一样由 Android Gradle Plugin 生成。布局 \`fragment_case01_java.xml\` 对应 \`FragmentCase01JavaBinding\`。Fragment 在 \`onCreateView()\` 中 inflate，在 \`onDestroyView()\` 中把字段置为 null。
+Java 的 View Binding 类与 Kotlin 一样由 Android Gradle Plugin 生成。布局 `fragment_case01_java.xml` 对应 `FragmentCase01JavaBinding`。Fragment 在 `onCreateView()` 中 inflate，在 `onDestroyView()` 中把字段置为 null。
 
-\`\`\`java
+```java
 private FragmentCase01JavaBinding binding;
 
 @Override
@@ -970,31 +970,31 @@ public void onDestroyView() {
     binding = null;
     super.onDestroyView();
 }
-\`\`\`
+```
 
 Java 没有 Kotlin nullable property 的语法糖，因此要通过代码约定和访问范围保证：Binding 只在 View 生命周期内使用。更复杂的 Java 页面可以增加一个显式的非空 getter，在字段为空时抛出带有生命周期说明的异常。
 
 ### 23.2 RecyclerView ViewHolder 为什么持有 Binding
 
-Adapter 在 \`onCreateViewHolder()\` 中 inflate 一次 \`ItemCase01ProductBinding\`，并把 \`binding.getRoot()\` 交给 ViewHolder。后续滚动复用时，\`onBindViewHolder()\` 只更新已有 View 的数据，不重复 inflate。
+Adapter 在 `onCreateViewHolder()` 中 inflate 一次 `ItemCase01ProductBinding`，并把 `binding.getRoot()` 交给 ViewHolder。后续滚动复用时，`onBindViewHolder()` 只更新已有 View 的数据，不重复 inflate。
 
-\`\`\`java
+```java
 ItemCase01ProductBinding itemBinding = ItemCase01ProductBinding.inflate(
         LayoutInflater.from(parent.getContext()),
         parent,
         false
 );
 return new ProductViewHolder(itemBinding);
-\`\`\`
+```
 
 ViewHolder 持有的是它负责的 item View；其 Binding 生命周期与该 item View 一致。不要把 Binding 放进静态字段、单例或长生命周期缓存。
 
 ### 23.3 运行验收
 
-1. 打开 Sample Lab，点击 \`01J\`。
+1. 打开 Sample Lab，点击 `01J`。
 2. 确认页面显示三个列表项。
 3. 滚动列表，确认 ViewHolder 复用正常。
-4. 切换到其他案例，再返回 \`01J\`，确认页面可重新创建。
+4. 切换到其他案例，再返回 `01J`，确认页面可重新创建。
 5. 旋转设备，确认没有旧 Binding 引用导致的崩溃。
 
 这部分是可运行 Java/RecyclerView 示例；设备旋转和内存分析仍需在本地设备/模拟器完成，不将静态代码存在视为已完成设备验收。
