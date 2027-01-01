@@ -457,25 +457,22 @@ Sample 使用 Fragment KTX 的默认 `by viewModels()`，ViewModel 只有 SavedS
 一个简化的 Factory 结构：
 
 ```kotlin
-class SearchViewModelFactory(
-    private val repository: ProductRepository
-) : AbstractSavedStateViewModelFactory() {
-
-    override fun <T : ViewModel> create(
-        key: String,
-        modelClass: Class<T>,
-        handle: SavedStateHandle
-    ): T {
-        if (modelClass.isAssignableFrom(SearchViewModel::class.java)) {
-            @Suppress("UNCHECKED_CAST")
-            return SearchViewModel(handle, repository) as T
-        }
-        throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+val searchViewModelFactory = viewModelFactory {
+    initializer {
+        SearchViewModel(
+            savedStateHandle = createSavedStateHandle(),
+            repository = repository
+        )
     }
 }
+
+// In a Fragment, the factory can be supplied to the ViewModel delegate:
+// private val viewModel: SearchViewModel by viewModels {
+//     searchViewModelFactory
+// }
 ```
 
-这段展示的是概念结构。实际工程要根据所用 Lifecycle 版本选择对应 Factory API；如果项目使用 Hilt，则优先按 Hilt 的 ViewModel 注入方式组织，不要同时再手工 new Factory。Factory 的职责是组装依赖，不是把 ViewModel 当作普通单例缓存。
+这里使用 Lifecycle 提供的 viewModelFactory / initializer API，需导入 androidx.lifecycle.viewmodel.initializer、viewModelFactory 及 createSavedStateHandle 对应扩展。repository 由当前 DI/组合根提供。若项目使用 Hilt，则优先按 Hilt 的 ViewModel 注入方式组织，不要同时再手工 new Factory。Factory 的职责是组装依赖，不是把 ViewModel 当作普通单例缓存。
 
 ## 19. 测试：验证状态读写，而不是只验证页面没崩溃
 
