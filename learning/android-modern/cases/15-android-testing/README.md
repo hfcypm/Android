@@ -130,3 +130,8 @@ CI 至少运行 JVM 单元测试；有 Android SDK 环境时运行 instrumentati
 练习：搜索功能覆盖成功、空态、失败、重试和旧请求取消。思考：什么时候应该验证 Repository 被调用，什么时候应该只验证 UI 最终呈现？
 
 [上一案例](../14-view-compose-interop/README.md) · [下一案例](../16-r8-release-baseline-profiles/README.md)
+
+
+## 12. Sample Lab：可测试架构实战
+
+首页点击 \`15 Testing\`，使用 Fake Repository 驱动 ViewModel 状态。源码位于 \`case15/\`，测试位于 \`src/test/.../case15/Case15ViewModelTest.kt\`。测试覆盖成功数据与 Repository 失败，不依赖真实网络或 UI。
