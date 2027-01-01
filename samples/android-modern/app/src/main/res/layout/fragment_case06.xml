@@ -18,6 +18,12 @@
         android:layout_height="wrap_content"
         android:text="Seed sample products" />
 
+    <Button
+        android:id="@+id/favoriteButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Toggle first favorite" />
+
     <TextView
         android:id="@+id/productsText"
         android:layout_width="match_parent"
