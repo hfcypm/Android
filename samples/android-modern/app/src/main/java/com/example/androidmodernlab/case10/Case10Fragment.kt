@@ -33,7 +33,7 @@ class Case10Fragment : Fragment() {
         binding.productsList.adapter = adapter
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.products.collectLatest(adapter::submitData)
+                viewModel.products.collectLatest { pagingData -> adapter.submitData(pagingData) }
             }
         }
     }
