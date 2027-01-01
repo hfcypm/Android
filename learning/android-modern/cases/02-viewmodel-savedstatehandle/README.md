@@ -624,3 +624,56 @@ SavedStateHandle 分别保存 `keyword` 和 `status`，或者保存可支持状�
 | 架构边界 | ViewModel 不持有 Binding、Activity 或 Fragment |
 
 完成独立订单筛选练习并保留测试/设备验证证据后，再更新个人进度表。Sample 工程存在、CI 通过或文档写完，都不代表个人已经掌握本课。
+
+
+## 12. 统一实验交付：基础版、完整实现与 Wrong → Fixed
+
+### 12.1 基础实现（Minimum）
+
+用一个 `SavedStateHandle` 保存单个查询字符串，并通过 `getStateFlow("query", "")` 暴露只读状态。Sample 对应 `case02/QueryViewModel.kt`。
+
+~~~kotlin
+class QueryViewModel(
+    private val savedStateHandle: SavedStateHandle
+) : ViewModel() {
+    val query = savedStateHandle.getStateFlow("query", "")
+    fun onQueryChanged(value: String) {
+        savedStateHandle["query"] = value
+    }
+}
+~~~
+
+### 12.2 完整实现（Complete）
+
+在基础版上，UI 通过生命周期感知方式收集状态；ViewModel 不持有 View/Activity；输入变更写入 SavedStateHandle。SavedStateHandle 适合保存少量、可序列化的界面恢复状态，不是数据库，也不应存放大型对象或业务数据集合。
+
+### 12.3 错误演示：只把查询保存在 ViewModel 普通字段
+
+~~~kotlin
+// WRONG：只在当前 ViewModel 实例内存活
+class QueryViewModel : ViewModel() {
+    var query: String = ""
+        private set
+
+    fun onQueryChanged(value: String) {
+        query = value
+    }
+}
+~~~
+
+**触发条件：** Activity/进程重建导致 ViewModel 实例不再可用，而查询值没有写入可恢复的 SavedStateHandle。
+
+**表现与根因：** 新 ViewModel 的普通字段回到默认值；普通 ViewModel 能跨配置变更保留实例，但不能单独保证系统进程死亡后的状态恢复。
+
+**修复：** 将可恢复的轻量 UI 状态写入 SavedStateHandle，并从其 StateFlow 读取；修复实现见 `QueryViewModel.kt`。
+
+**防回归验证：** `QueryViewModelTest.queryIsExposedAndUpdatedThroughSavedStateHandle` 验证初始值读取、更新和 handle 中的值同步。该单元测试不等同于真实系统进程回收/任务恢复测试；进程恢复仍需按 Sample Lab 手工场景验证。
+
+### 12.4 测试与实验入口
+
+- 自动化：`QueryViewModelTest`（JVM 单元测试），执行 `gradle :app:testDebugUnitTest`。
+- 覆盖：SavedStateHandle 初始查询读取、更新后 StateFlow 值变化、handle 保存值同步。
+- 手工：输入关键词并旋转设备；如需验证系统保存状态恢复，使用真实任务恢复场景，不要把普通旋转当作进程死亡。
+- 重置：从首页重新进入 Case 02，输入框为空；每次测试创建独立 SavedStateHandle。
+- 代码路径：`case02/QueryViewModel.kt` 与 `case02/QueryViewModelTest.kt`。
+

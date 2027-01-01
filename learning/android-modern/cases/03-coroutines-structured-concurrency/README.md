@@ -612,3 +612,65 @@ viewModelScope.launch {
 - [ ] 能独立完成商品详情并发加载练习。
 
 完成代码阅读和 Sample 实验不等于完成独立实战。只有自己实现并通过验收后，才记录为个人学习完成。
+
+
+## 12. 统一实验交付：基础版、完整实现与 Wrong → Fixed
+
+### 12.1 基础实现（Minimum）
+
+通过 ViewModel 的 `viewModelScope` 启动 suspend Repository 请求，用 StateFlow 表达 Idle、Loading、Success、Error 四种互斥状态。Sample 对应 `case03/Case03ViewModel.kt`。
+
+~~~kotlin
+fun load() {
+    loadJob?.cancel()
+    loadJob = viewModelScope.launch {
+        _uiState.value = GreetingUiState.Loading
+        try {
+            _uiState.value = GreetingUiState.Success(repository.loadGreeting())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            _uiState.value = GreetingUiState.Error(
+                error.message ?: "Something went wrong"
+            )
+        }
+    }
+}
+~~~
+
+### 12.2 完整实现（Complete）
+
+在基础版上补齐：
+- 新请求启动前取消旧 Job，避免重复请求同时更新状态。
+- 普通异常映射到 Error；协程取消继续向上传播，不伪装成业务失败。
+- 提供明确的取消入口，取消后回到 Idle。
+- Repository 使用 suspend API；Sample 的 delay 仅模拟可取消异步工作，不代表真实网络实现。
+
+### 12.3 错误演示：吞掉 CancellationException
+
+~~~kotlin
+// WRONG：把取消当成普通错误处理
+try {
+    val message = repository.loadGreeting()
+    _uiState.value = GreetingUiState.Success(message)
+} catch (error: Exception) {
+    _uiState.value = GreetingUiState.Error(error.message ?: "failed")
+}
+~~~
+
+**触发条件：** 用户点击 Cancel，或 ViewModel 作用域因生命周期结束而取消任务。
+
+**表现与根因：** 取消异常被转换成 Error 状态，取消控制流被错误地当成业务失败；上层无法正确区分主动取消与真实故障。
+
+**修复：** 先捕获并重新抛出 `CancellationException`，再处理普通异常。修复实现见 `Case03ViewModel.load()`。
+
+**防回归验证：** `Case03ViewModelTest.cancelLoadCancelsRepositoryAndDoesNotPublishError` 验证 Repository 收到取消、UI 不进入 Error 且回到 Idle。
+
+### 12.4 测试与实验入口
+
+- 自动化：`Case03ViewModelTest`（JVM 单元测试），执行 `gradle :app:testDebugUnitTest`。
+- 覆盖：Loading → Success、普通异常 → Error、取消传播与不显示 Error。
+- 手工：Case 03 点击 Load；再点击 Cancel；确认状态回到 Ready/Idle。也可切换页面观察生命周期作用域。
+- 重置：重新进入 Case 03，ViewModel 与页面状态重新初始化。
+- 代码路径：`case03/Case03ViewModel.kt`、`case03/Case03ViewModelTest.kt`。
+
