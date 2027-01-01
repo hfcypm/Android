@@ -117,7 +117,7 @@ jobs:
 
       - name: Run unit tests and assemble sample APK
         working-directory: samples/android-modern
-        run: gradle :app:testDebugUnitTest :app:assembleDebug --stacktrace
+        run: gradle :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --stacktrace
 
       - name: Upload sample APK and test reports
         if: always()
