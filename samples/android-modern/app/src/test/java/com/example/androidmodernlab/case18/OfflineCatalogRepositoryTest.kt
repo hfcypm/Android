@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,11 +34,15 @@ class OfflineCatalogRepositoryTest {
     }
 
     @Test
-    fun refreshWritesRemoteSnapshotToLocalSourceOfTruth() = runBlocking {
+    fun refreshWritesRemoteSnapshotToLocalSourceOfTruth() = runBlocking<Unit> {
         repository.refresh()
         val products = repository.observeCatalog().first()
 
         assertEquals(3, products.size)
-        assertEquals("Offline-first keyboard", products.first().title)
+        assertEquals(
+            setOf("Offline-first keyboard", "Offline-first tablet", "Offline-first dock"),
+            products.map { it.title }.toSet()
+        )
+        assertTrue(products.all { it.category != "general" })
     }
 }
