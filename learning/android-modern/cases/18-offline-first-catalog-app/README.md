@@ -1,55 +1,161 @@
-> Android Modern · 案例 18 · 综合
+> Android Modern · 案例 18 · 综合项目
 >
-> **内容状态：Guide（讲义已整理）**。是否已实现、运行和测试，请以本案例的实操记录为准。
+> **内容状态：Guide（项目蓝图与分阶段实作）**。这是综合课程项目，不代表仓库已包含完整可运行 App。
 
-# 案例 18：综合项目：离线优先目录 App
+# 案例 18：综合项目——离线优先目录 App
 
-### 1. 要解决的问题
-单体页面混合网络、数据库和 UI；断网无法展示或编辑。
+## 0. 项目目标
 
-### 2. 核心心智模型
-feature/core 分层；Repository 统一本地/远程；Room 是本地读模型；WorkManager 同步待办。
+把案例 01–17 的知识组合成一个有真实工程边界的商品目录应用。用户可以浏览商品、查看详情、搜索、收藏；断网时仍能读取缓存并记录操作；网络恢复后同步待办。
 
-### 3. 分步实施
-1. 写需求
-2. 建最小模块
-3. 先做 Room 本地列表
-4. 接 Retrofit
-5. 定义离线操作和幂等键
-6. 接 ViewModel/Compose/Hilt/Paging/WorkManager
-7. 补测试/R8。
+本案例以架构设计和分阶段实现为主，不虚构已完成的 sample app。
 
-### 4. 核心代码
-```kotlin
+## 1. 需求与验收边界
+
+功能：
+- 商品列表、详情、搜索、筛选。
+- 收藏/取消收藏。
+- 本地缓存和离线只读。
+- 离线收藏操作入队，恢复网络后同步。
+- Loading/Empty/Error/Offline 状态。
+- Release 构建与关键路径测试。
+
+非目标：支付、真实账户系统、生产后端、复杂冲突解决平台。可用 MockWebServer/Fake 服务模拟 API。
+
+## 2. 推荐模块结构
+
+~~~text
 app/
-core:model/ core:network/ core:database/ core:datastore/
+core:model/
+core:network/
+core:database/
+core:datastore/
+core:testing/
 data:repository/
-feature:home/ feature:detail/ feature:favorites/
-```
+feature:catalog/
+feature:detail/
+feature:favorites/
+feature:settings/
+~~~
 
-**代码理解：** 谁创建和持有关键对象？它在哪个线程/协程执行？生命周期结束、请求取消或发生异常时会怎样？
+模块不要为了“看起来架构化”而过度拆分。只有当职责边界、复用、独立构建或团队协作确实需要时才拆模块。feature 不应直接依赖其他 feature 的内部实现。
 
-### 5. 独立练习
-实现离线收藏、恢复同步和冲突策略；明确版本号或 last-write-wins。
+## 3. 数据流
 
-### 6. 运行与测试验证
-首次联网、断网重启、离线编辑、恢复网络、重复同步和 Release 安装。
+~~~mermaid
+flowchart TD
+  UI["Catalog UI"] --> VM["CatalogViewModel"]
+  VM --> REPO["ProductRepository"]
+  REPO --> DB["Room: local source of truth"]
+  REPO --> API["Retrofit API"]
+  API --> REPO
+  REPO --> DB
+  DB --> REPO
+  REPO --> VM
+  VM --> UI
+  PENDING["Pending operation table"] --> WORK["WorkManager"]
+  WORK --> API
+  WORK --> DB
+~~~
 
-### 7. 常见错误
-不要拆过多模块；feature 不依赖其他 feature 内部实现；Worker 不是数据源。
+离线优先的关键：页面观察本地 Room；网络刷新结果写入 Room；离线操作先持久化为待办，再由 WorkManager 重试同步。
 
-### 8. 验收清单
-- [ ] 能用自己的话解释本课解决的问题和核心概念。
-- [ ] 能从空白文件按步骤完成最小实现。
-- [ ] 能处理至少一个失败、取消、重建或边界场景。
-- [ ] 有自动化测试或可重复的运行验证记录。
-- [ ] 能说明如何在现有 Java/XML 工程中渐进引入。
+## 4. 数据模型草图
 
-### 9. 小测验
-离线优先为什么通常让 UI 观察 Room？
+~~~kotlin
+@Entity(tableName = "pending_operations")
+data class PendingOperationEntity(
+    @PrimaryKey val operationId: String,
+    val accountId: String,
+    val type: String,
+    val payloadJson: String,
+    val createdAt: Long,
+    val retryCount: Int
+)
+~~~
 
----
+operationId 用于服务端幂等；accountId 用于防止账号切换后错发数据。敏感 payload 不应随意明文保存，字段应最小化并评估加密/生命周期。
 
----
+商品实体与待办操作分表。不要把“同步是否成功”塞进商品的单一 Boolean，真实同步状态可能包含 pending、inFlight、failed、conflict 等。
+
+## 5. Repository 规则
+
+- observeCatalog() 只观察 Room。
+- refreshCatalog() 请求远端并更新 Room。
+- setFavorite() 先在本地更新 UI 数据，并写入待同步操作。
+- syncPending() 读取当前账号待办，调用服务端幂等 API，再标记成功/失败。
+- 账号切换时隔离不同账号的缓存与待办。
+
+## 6. 冲突策略必须先定义
+
+可选策略包括：
+- Server wins：服务端最终状态覆盖本地。
+- Client wins / last-write-wins：按版本或时间戳比较，需考虑时钟不可靠。
+- Version/ETag：服务端用版本号检测冲突，客户端重新拉取并提示。
+- Domain merge：按业务字段合并。
+
+不能只说“同步成功后覆盖”就算有冲突策略。应明确服务端契约、重试、幂等和用户提示。
+
+## 7. 分阶段实施
+
+阶段 A：本地功能
+1. Room Entity/DAO。
+2. Repository 只读本地数据。
+3. ViewModel + UiState + UDF。
+4. Compose 或 Fragment 页面。
+
+阶段 B：远程刷新
+1. Retrofit API。
+2. DTO → Domain → Entity mapper。
+3. 下拉刷新写 Room。
+4. MockWebServer 覆盖异常。
+
+阶段 C：离线操作
+1. pending_operations 表。
+2. 收藏操作本地立即生效。
+3. WorkManager 唯一同步任务。
+4. 服务端 operationId 幂等。
+5. 账号隔离与冲突策略。
+
+阶段 D：质量
+1. ViewModel、DAO、Repository、Worker 测试。
+2. UI 关键路径测试。
+3. R8 Release smoke test。
+4. Macrobenchmark 基线。
+
+## 8. 常见架构错误
+
+- UI 同时直接读网络和数据库，出现两份数据源。
+- Worker 被当作业务数据源。
+- 离线操作只保存在内存。
+- 没有 operationId，重试造成重复写入。
+- 账号切换后旧任务使用新账号 Token。
+- 一开始拆十几个模块，维护成本超过收益。
+- Repository 变成巨大万能类，缺少按业务能力拆分。
+
+## 9. 验收测试矩阵
+
+| 场景 | 预期 |
+|---|---|
+| 首次联网 | 拉取数据并写入 Room |
+| 已有缓存、断网启动 | 立即展示缓存并标记离线 |
+| 离线收藏 | UI 更新且待办持久化 |
+| 进程重启 | 待办仍存在 |
+| 网络恢复 | Worker 幂等同步 |
+| 同步重复执行 | 不产生重复服务端操作 |
+| 账号切换 | 不跨账号同步 |
+| Release 安装 | 核心路径可用、mapping 归档 |
+
+## 10. 最终验收
+
+- [ ] 能画出模块依赖图与数据流。
+- [ ] UI 只观察本地数据源。
+- [ ] 断网可读取缓存。
+- [ ] 离线写操作持久化。
+- [ ] Worker 重试与服务端幂等正确。
+- [ ] 账号隔离与冲突策略有测试。
+- [ ] Release 构建和关键 UI 路径通过。
+
+思考：如果用户在离线状态下收藏商品 A，随后商品 A 被服务端删除，恢复网络后应该如何反馈？这不是技术细节，而是产品与数据一致性决策。
 
 [上一案例](../17-adaptive-large-screens/README.md) · [下一案例](../19-kotlin-multiplatform/README.md)
