@@ -9,7 +9,7 @@
 | 01 | Case 01 按钮 | Fragment View 生命周期、Binding 创建与释放 | 编译 + 人工旋转/切换验证 |
 | 02 | Case 02 输入框 | ViewModel、SavedStateHandle、生命周期收集 | SavedStateHandle 单元测试 |
 | 03 | Case 03 Load/Cancel 按钮 | viewModelScope、Repository suspend API、Loading/Success/Error 状态、Job.cancel 与取消异常传播 | Fake Repository 覆盖成功、失败、取消 |
-| 04 | Case 04 Increment/Reset | Action → ViewModel → StateFlow<UiState> → UI | 状态转移单元测试 |
+| 04 | Case 04 搜索框 | Action → query StateFlow → flatMapLatest → Repository → sealed UiState → lifecycle-aware UI | 成功、失败、最新查询覆盖与旧查询取消测试 |
 | 05–22 | 暂无可运行实现 | 按实施路线逐案扩展 | 暂不标记 Implemented/Verified |
 
 案例 01–04 的代码是第一批可运行实现；只有 CI 的 Sample Lab job 成功后，才将该批代码记为 Verified。旋转、进程恢复等设备行为仍需按本页的手工矩阵验证。
@@ -34,7 +34,7 @@ samples/android-modern/
         └── test/
 ```
 
-这是一个用于前四课的单 App 教学宿主，四个案例按独立 Fragment/状态对象隔离。后续案例若引入独立 Gradle 插件、Compose 编译配置、Room schema 或特殊 manifest 能力，再拆成独立 module 或独立 sample；不要为模块数量而拆模块。
+这是一个用于案例 01–04 的基础 View 教学宿主，案例按独立 Fragment/状态对象隔离。案例 04 已从静态计数器升级为可输入查询的 StateFlow 搜索演示。后续案例若引入独立 Gradle 插件、Compose 编译配置、Room schema 或特殊 manifest 能力，再拆成独立 module 或独立 sample；不要为模块数量而拆模块。
 
 ## 环境基线
 
@@ -64,7 +64,9 @@ gradle :app:testDebugUnitTest
 | 03 | 点击 Load 后立即点击 Cancel | 任务收到取消，界面恢复 Ready，不显示普通失败状态 |
 | 03 | 点击 Load 后切换到其他案例 | Fragment/ViewModel 退出各自生命周期，旧页面不再更新 UI |
 | 03 | 快速离开页面 | View 订阅随 viewLifecycleOwner 停止；ViewModel 作用域随 ViewModel 生命周期管理 |
-| 04 | 连续点击 Increment，再点击 Reset | UI 始终由完整 UiState 驱动，计数和消息一致 |
+| 04 | 输入 Kotlin | 先显示 Searching，再显示匹配的 Kotlin Coroutines Handbook |
+| 04 | 输入 error | Repository 失败被映射为 Error UiState，页面显示错误提示 |
+| 04 | 快速输入 old 再输入 new（自动化测试） | flatMapLatest 取消旧查询，最终状态只对应 new |
 
 **重要边界：**普通旋转验证配置变化；开发者选项中的“不要保留活动”可以辅助观察重建；系统进程回收需要通过真实任务恢复场景验证。强制停止应用不等于系统保存状态恢复。SavedStateHandle 不是数据库。
 
@@ -90,7 +92,7 @@ CI 使用同一版本基线执行上述任务。CI 成功证明构建和 JVM 单
 
 ## 已知限制
 
-- 目前仅实现案例 01–04；05–22 仍是 Guide。
+- 目前仅实现案例 01–04；05–22 仍是 Guide。Case 04 通过 Fake Repository 演示 Flow/StateFlow/UDF，不连接真实网络。
 - 示例为教学用途，不是生产级应用模板；未加入 Hilt、Navigation、网络、数据库、签名配置或发布渠道。
 - Case 03 使用 delay 模拟可取消的异步 Repository，不代表真实网络实现；测试覆盖成功、失败与取消，但不替代真实网络集成测试。
 - Case 04 使用计数器展示 UDF 状态闭环，后续案例 05–10 会把它扩展为真实数据流。
