@@ -174,3 +174,18 @@ Paging 3 支持 RecyclerView 传统 View 项目，不要求迁移 Compose。可�
 ### 12.2 分页边界
 
 本示例 PagingSource 使用 offset 作为 key，而不是假设每一页都使用相同 loadSize；首次刷新可能使用 initialLoadSize，后续 append 使用 pageSize。生产项目应结合后端 page token/offset、总数、刷新键和数据去重规则实现真实分页。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+实现 PagingSource，根据后端协议计算 key；用 Pager 暴露 PagingData，并由 PagingDataAdapter 按需呈现。
+
+### Complete
+补齐首屏/追加 Loading、Error、Retry、Empty、最后一页、刷新锚点与稳定去重策略。RemoteMediator 场景下，数据与 remote key 应在同一事务写入。
+
+### Wrong → Fixed：最后一页仍返回 nextKey
+**触发：** 数据源已无更多记录，但 PagingSource 仍返回下一页 key。**错误：** 列表持续请求空页或产生无意义追加。**根因：** 没有依据服务端 hasMore/游标结束条件计算 nextKey。**修复：** 根据明确分页协议在最后一页返回 null；不要硬编码固定页数。**防回归：** 测试首屏、中间页、空页、最后一页和异常，并断言最后一页 nextKey 为 null。
+
+### 测试与实验
+入口：Sample Lab「10 Paging」。自动化：执行 gradle :app:testDebugUnitTest，验证 Fake PagingSource 的分页尾部（57 条数据，末项 Product 57）。手工滚动至底部并切换页面返回。重置：重新进入页面。当前 Fake 数据源测试不证明真实后端 cursor 协议或 RemoteMediator 事务正确。
