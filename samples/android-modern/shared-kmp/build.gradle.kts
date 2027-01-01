@@ -4,8 +4,12 @@ plugins {
 }
 kotlin {
     androidTarget()
-    iosArm64()
-    iosSimulatorArm64()
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "SharedKmp"
+            isStatic = true
+        }
+    }
     sourceSets {
         commonTest.dependencies {
             implementation(kotlin("test"))
