@@ -270,3 +270,75 @@ repeatOnLifecycle 在生命周期低于 STARTED 时取消收集块，重新达�
 5. `ProductSearchViewModelTest.kt`：成功、失败、过期请求取消验证。
 
 **边界提醒：** 当前演示使用本地 Fake Repository，不含 debounce、分页、网络重试或缓存。不要把演示实现误认为生产级搜索架构；真实项目还需结合请求频率、错误模型、缓存策略和产品交互做设计。
+
+
+## 12. 统一实验交付：基础版、完整实现与 Wrong → Fixed
+
+### 12.1 基础实现（Minimum）
+
+把查询字符串建模为 StateFlow 输入，用 `flatMapLatest` 把每次查询映射为一个 Repository 搜索 Flow，并通过 `stateIn` 暴露 UI 状态。Sample 对应 `case04/ProductSearchViewModel.kt`。
+
+~~~kotlin
+private val query = MutableStateFlow("")
+
+val uiState = query
+    .flatMapLatest { currentQuery ->
+        flow<ProductSearchUiState> {
+            emit(ProductSearchUiState.Loading)
+            emit(
+                ProductSearchUiState.Success(
+                    currentQuery,
+                    repository.search(currentQuery)
+                )
+            )
+        }.catch { error ->
+            if (error is CancellationException) throw error
+            emit(ProductSearchUiState.Error(
+                currentQuery,
+                error.message ?: "Unknown error"
+            ))
+        }
+    }
+    .stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        ProductSearchUiState.Loading
+    )
+~~~
+
+### 12.2 完整实现（Complete）
+
+在基础版上补齐：
+- UI Action 只调用 `onQueryChanged()`；ViewModel 持有输入状态并生成不可变 UiState。
+- `flatMapLatest` 在新查询到来时取消旧查询，防止慢响应覆盖新结果。
+- Repository 普通异常映射到 Error；取消异常继续传播。
+- UI 在生命周期处于 STARTED 时收集状态；Sample 使用 Fake Repository，明确不包含真实网络、debounce 或缓存。
+
+### 12.3 错误演示：并发查询没有 latest-wins 语义
+
+~~~kotlin
+// WRONG：每次输入都独立 launch，旧请求可能最后返回并覆盖新结果
+fun onQueryChanged(value: String) {
+    viewModelScope.launch {
+        val result = repository.search(value)
+        _uiState.value = ProductSearchUiState.Success(value, result)
+    }
+}
+~~~
+
+**触发条件：** 用户快速输入 old 再输入 new，old 请求比 new 更晚返回。
+
+**表现与根因：** 最终页面可能显示旧关键词结果；每次输入都创建独立任务，没有取消过期查询的策略。
+
+**修复：** 将 query 作为 StateFlow，并通过 `flatMapLatest` 转换为结果流。修复实现见 `ProductSearchViewModel.kt`。
+
+**防回归验证：** `ProductSearchViewModelTest.latestQueryCancelsPreviousSearch` 验证快速切换查询后最终状态对应 new；另有成功与异常映射测试。
+
+### 12.4 测试与实验入口
+
+- 自动化：`ProductSearchViewModelTest`（JVM 单元测试），执行 `gradle :app:testDebugUnitTest`。
+- 覆盖：匹配结果、Repository 失败、旧查询取消/最新查询结果胜出。
+- 手工：Case 04 输入 Kotlin、Compose、error 和不存在的关键词；快速切换关键词，观察最终结果。
+- 重置：重新进入 Case 04，查询输入状态重新初始化。
+- 代码路径：`case04/ProductSearchViewModel.kt`、`case04/ProductSearchViewModelTest.kt`。
+
