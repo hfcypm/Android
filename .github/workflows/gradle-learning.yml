@@ -1,0 +1,75 @@
+name: Gradle Learning Lab
+
+on:
+  pull_request:
+    paths:
+      - "learning/gradle/**"
+      - ".github/workflows/gradle-learning.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "learning/gradle/**"
+      - ".github/workflows/gradle-learning.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gradle-learning-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Verify JVM case
+        working-directory: learning/gradle/lab
+        run: |
+          gradle :app:build --configuration-cache --build-cache
+          gradle :app:run --configuration-cache
+          gradle :app:generateBuildInfo --configuration-cache
+
+      - name: Test custom Gradle plugin with TestKit
+        working-directory: learning/gradle/lab
+        run: gradle -p build-logic test --stacktrace
+
+      - name: Verify Android variants, tests, and lint
+        working-directory: learning/gradle/lab
+        run: |
+          gradle :android-app:assembleFreeDebug :android-app:assembleProRelease
+          gradle :android-app:testFreeDebugUnitTest :core:common:testDebugUnitTest
+          gradle :android-app:lintFreeDebug
+          gradle :android-app:printFreeDebugVariantInfo
+
+      - name: Upload APKs and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-learning-lab-results
+          path: |
+            learning/gradle/lab/android-app/build/outputs/apk/**/*.apk
+            learning/gradle/lab/android-app/build/reports/**
+            learning/gradle/lab/core/common/build/reports/**
+            learning/gradle/lab/build-logic/build/reports/tests/**
+          if-no-files-found: warn
