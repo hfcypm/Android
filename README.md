@@ -55,4 +55,4 @@ flowchart LR
 └── README.md                    # 仓库统一门户
 ```
 
-本仓库使用 Material for MkDocs 构建响应式文档站点。CI 验证站点构建；是否发布到 GitHub Pages 由维护者另行启用，不假设 Pages 已配置。
+本仓库使用 Material for MkDocs 构建响应式文档站点。执行 `pip install -r requirements-docs.txt`、`python scripts/prepare_docs_site.py`、`mkdocs build --strict` 即可本地构建，产物位于 `docs-site/site/`。CI 自动执行结构校验、站点构建并上传产物；是否发布到 GitHub Pages 由维护者另行启用。

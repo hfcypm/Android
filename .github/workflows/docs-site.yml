@@ -9,6 +9,8 @@ on:
       - "mkdocs.yml"
       - "requirements-docs.txt"
       - "scripts/validate_android_modern_docs.py"
+      - "scripts/prepare_docs_site.py"
+      - "docs-site/**"
       - ".github/workflows/docs-site.yml"
   push:
     branches: [main]
@@ -38,11 +40,13 @@ jobs:
         run: pip install -r requirements-docs.txt
       - name: Validate documentation structure
         run: python scripts/validate_android_modern_docs.py
+      - name: Prepare documentation source tree
+        run: python scripts/prepare_docs_site.py
       - name: Build documentation site
         run: mkdocs build --strict
       - name: Upload static site artifact
         uses: actions/upload-artifact@v4
         with:
           name: android-learning-docs-site
-          path: site/
+          path: docs-site/site/
           if-no-files-found: error

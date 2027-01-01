@@ -2,8 +2,8 @@ site_name: Android Engineering Learning Hub
 site_description: Android engineering courses, hands-on cases, and build practices.
 repo_url: https://github.com/hfcypm/Android
 repo_name: hfcypm/Android
-docs_dir: .
-site_dir: site
+docs_dir: docs-site/content
+site_dir: docs-site/site
 strict: true
 
 theme:
@@ -54,27 +54,6 @@ plugins:
   - search:
       lang: [zh, en]
   - mermaid2
-
-exclude_docs: |
-  site/**
-  .git/**
-  .github/**
-  **/build/**
-  **/.gradle/**
-  **/src/**
-  **/*.kt
-  **/*.java
-  **/*.xml
-  **/*.toml
-  **/*.properties
-  **/*.pro
-  **/*.yml
-  **/*.yaml
-  **/*.py
-  **/*.kts
-  **/*.sh
-  **/*.json
-  **/*.lock
 
 nav:
   - 首页: README.md
