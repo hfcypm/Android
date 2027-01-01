@@ -17,7 +17,10 @@
 | 09 | Case 09 Hilt 按钮 | Hilt Application、Activity/Fragment EntryPoint、SingletonComponent Module、HiltViewModel | Fake Repository ViewModel 测试 |
 | 10 | Case 10 Paging 按钮 | PagingSource、Pager、PagingDataAdapter、cachedIn、DiffUtil | paging-testing 滚动快照覆盖分页尾部 |
 | 11 | Case 11 Work 按钮 | CoroutineWorker、WorkManager、唯一任务、LiveData 状态观察 | TestListenableWorker 输入/输出测试 |
-| 12–22 | 暂无可运行实现 | 按实施路线逐案扩展 | 暂不标记 Implemented/Verified |
+| 12 | Case 12 Compose 按钮 | ComponentActivity、Material 3、LazyColumn、稳定 key | Compose UI 测试滚动到最后一项 |
+| 13 | Case 13 Compose Nav 按钮 | rememberSaveable、LaunchedEffect、Snackbar、Navigation Compose | 状态保留与导航返回 UI 测试 |
+| 14 | Case 14 Interop 按钮 | XML + ComposeView + AndroidView + ViewCompositionStrategy | 设备手工互操作验收 |
+| 15–22 | 暂无可运行实现 | 按实施路线逐案扩展 | 暂不标记 Implemented/Verified |
 
 案例 01–04 的代码是第一批可运行实现；只有 CI 的 Sample Lab job 成功后，才将该批代码记为 Verified。旋转、进程恢复等设备行为仍需按本页的手工矩阵验证。
 
@@ -41,7 +44,7 @@ samples/android-modern/
         └── test/
 ```
 
-这是一个用于案例 01–11 的基础 View 教学宿主，案例按独立 Fragment/状态对象隔离。案例 04 是可输入查询的 StateFlow 搜索演示；案例 05 接入 Retrofit/OkHttp 网络请求；案例 06 以 Room 作为本地商品数据源，并验证 1→2 数据库迁移；案例 07 通过 Preferences DataStore 保存主题偏好；案例 08 使用 Navigation Component 组织列表/详情目的地；案例 09 用 Hilt 管理网络 API、Repository 和 ViewModel 依赖；案例 10 使用 Paging 3 从确定性 Fake PagingSource 加载列表；案例 11 使用 WorkManager 调度唯一后台同步任务。后续案例若引入独立 Gradle 插件、Compose 编译配置、Room schema 或特殊 manifest 能力，再拆成独立 module 或独立 sample；不要为模块数量而拆模块。
+这是一个用于案例 01–14 的基础 View 与 Compose 教学宿主，案例按独立 Fragment/状态对象隔离。案例 04 是可输入查询的 StateFlow 搜索演示；案例 05 接入 Retrofit/OkHttp 网络请求；案例 06 以 Room 作为本地商品数据源，并验证 1→2 数据库迁移；案例 07 通过 Preferences DataStore 保存主题偏好；案例 08 使用 Navigation Component 组织列表/详情目的地；案例 09 用 Hilt 管理网络 API、Repository 和 ViewModel 依赖；案例 10 使用 Paging 3 从确定性 Fake PagingSource 加载列表；案例 11 使用 WorkManager 调度唯一后台同步任务；案例 12–13 展示 Compose UI、状态与导航；案例 14 展示 View/Compose 渐进互操作。后续案例若引入独立 Gradle 插件、Compose 编译配置、Room schema 或特殊 manifest 能力，再拆成独立 module 或独立 sample；不要为模块数量而拆模块。
 
 ## 环境基线
 
@@ -84,6 +87,9 @@ gradle :app:testDebugUnitTest
 | 09 | 点击 Load injected repository | Hilt 自动提供 PostsRepository，页面展示请求结果或明确错误 |
 | 10 | 滚动 Paging 列表至底部 | 分页继续加载，列表项不重复，最终显示 Product 57 |
 | 11 | 点击 Enqueue catalog sync | WorkManager 展示 Queued/Running/Succeeded 状态，成功时显示输出数据 |
+| 12 | 滚动 Compose 列表 | LazyColumn 按需创建项目，UI 测试能滚动到 Product 30 |
+| 13 | 增加计数、进入详情再返回 | rememberSaveable 状态恢复，导航返回正确；进入时显示 Snackbar Effect |
+| 14 | 点击 Compose 中的 Update XML TextView | AndroidView 回调成功更新既有 XML TextView |
 
 **重要边界：**普通旋转验证配置变化；开发者选项中的“不要保留活动”可以辅助观察重建；系统进程回收需要通过真实任务恢复场景验证。强制停止应用不等于系统保存状态恢复。SavedStateHandle 不是数据库。
 
@@ -109,7 +115,7 @@ CI 使用同一版本基线执行上述任务。CI 成功证明构建和 JVM 单
 
 ## 已知限制
 
-- 目前实现案例 01–11；12–22 仍是 Guide。Case 04 通过 Fake Repository 演示 Flow/StateFlow/UDF；Case 05 依赖 JSONPlaceholder 公共演示 API，离线时应显示错误状态。
+- 目前实现案例 01–14；15–22 仍是 Guide。Case 04 通过 Fake Repository 演示 Flow/StateFlow/UDF；Case 05 依赖 JSONPlaceholder 公共演示 API，离线时应显示错误状态。
 - 示例为教学用途，不是生产级应用模板；未加入 Hilt、Navigation、网络、数据库、签名配置或发布渠道。
 - Case 03 使用 delay 模拟可取消的异步 Repository，不代表真实网络实现；测试覆盖成功、失败与取消，但不替代真实网络集成测试。
 - Case 04 使用 Fake Repository 展示搜索状态闭环、flatMapLatest 和旧请求取消，后续案例 05–10 会进一步接入真实数据层。
