@@ -198,3 +198,37 @@ fun getProduct_mapsResponse() = runTest {
 思考：如果一个请求返回 200，但业务 JSON 表示库存不足，应该在哪一层映射成业务错误？
 
 [上一案例](../04-flow-stateflow-udf/README.md) · [下一案例](../06-room-sql-migration/README.md)
+
+
+## 12. Sample Lab：Retrofit + OkHttp + Repository 实战
+
+本课可运行页面入口为 Sample Lab 首页的 `05 Network`。点击 `Load post #1` 后，请求 JSONPlaceholder 演示 API。
+
+源码阅读顺序：
+1. `Post.kt`：区分网络 DTO 与页面使用的领域模型。
+2. `PostsApi.kt`：使用 Retrofit 声明 HTTP 接口。
+3. `PostsServiceFactory.kt`：显式配置 OkHttpClient 超时和 Retrofit Converter。
+4. `PostsRepository.kt`：把网络数据源隔离在 Repository 后面。
+5. `Case05ViewModel.kt`：将请求过程映射为 Idle/Loading/Success/Error。
+6. `Case05Fragment.kt`：通过 repeatOnLifecycle 收集 UiState。
+
+### 12.1 运行步骤
+
+- 确保设备/模拟器可访问互联网。
+- 点击首页的 `05 Network`。
+- 点击 `Load post #1`。
+- 成功时显示 post 标题和正文；网络不可用或服务端错误时显示 Error。
+- 快速离开页面时，ViewModel 的请求随 ViewModel 生命周期取消；取消异常会继续向上传播，不会被当作普通请求失败。
+
+### 12.2 自动化测试
+
+`PostsRepositoryTest` 使用 MockWebServer，不依赖真实公网服务：
+- 返回 JSON 时验证 DTO 被映射为 Post 领域模型，并检查请求路径。
+- 返回 HTTP 500 时验证错误不会被静默转换为空数据。
+
+### 12.3 安全与工程边界
+
+- 演示 API 是公共占位服务，不提供可用性保证；真实项目应使用自己的 API 域名。
+- OkHttp 日志默认不输出请求/响应 Body，避免把令牌、个人数据写入日志。
+- 生产项目应统一处理 HTTP 状态码、超时、重试、认证刷新、错误模型和脱敏日志。
+- 不要在 Fragment 中直接创建 Retrofit；本示例将创建逻辑集中在 ServiceFactory，后续 Case 09 再演进到 Hilt 注入。
