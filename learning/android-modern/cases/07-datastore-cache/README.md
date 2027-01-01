@@ -1,51 +1,122 @@
 > Android Modern · 案例 07 · 基础
 >
-> **内容状态：Guide（讲义已整理）**。是否已实现、运行和测试，请以本案例的实操记录为准。
+> **内容状态：Guide（详细讲义）**。示例侧重职责边界；依赖和 API 需与工程版本一致。
 
 # 案例 07：DataStore 与缓存策略
 
-### 1. 要解决的问题
-SharedPreferences 模型弱；结构化列表不应塞偏好设置。
+## 0. 学习目标
 
-### 2. 核心心智模型
-Preferences 存小型键值；Proto 存 schema 设置；Room 存业务数据。
+理解 SharedPreferences 的局限，掌握 Preferences DataStore、Proto DataStore 的选择，知道哪些数据应该放 DataStore、哪些应该放 Room，并为缓存定义新鲜度、过期、刷新和失败策略。
 
-### 3. 分步实施
-1. 创建单一 DataStore
-2. 封装 SettingsRepository
-3. edit 原子写
-4. Room 缓存业务数据
-5. 定义 TTL 和缓存策略。
+## 1. SharedPreferences 到 DataStore
 
-### 4. 核心代码
-```kotlin
-val theme = dataStore.data.map { it[THEME_KEY] ?: "system" }
-suspend fun setTheme(v: String) { dataStore.edit { it[THEME_KEY] = v } }
-```
+SharedPreferences 是同步键值 API，调用时机不当可能阻塞主线程；多处读写容易分散，类型和迁移也较弱。DataStore 提供基于 Flow 的异步读模型和一致性写入机制。
 
-**代码理解：** 谁创建和持有关键对象？它在哪个线程/协程执行？生命周期结束、请求取消或发生异常时会怎样？
+DataStore 适合小型设置和偏好，例如主题、语言、是否完成引导、排序方式。它不是关系型数据库，不适合商品列表、复杂查询、事务关联或大量记录。
 
-### 5. 独立练习
-主题即时生效；商品先展示 Room 缓存再刷新网络。
+## 2. Preferences 与 Proto 如何选
 
-### 6. 运行与测试验证
-断网启动、缓存过期、并发写入、重启验证。
+| 方案 | 数据模型 | 适合 |
+|---|---|---|
+| Preferences DataStore | Key-value，运行时定义 key | 简单偏好设置 |
+| Proto DataStore | 明确定义 schema 的消息对象 | 字段较多、需要类型化 schema 的设置 |
+| Room | 表、关系、SQL 查询 | 业务数据、列表、离线缓存 |
 
-### 7. 常见错误
-UI 不直接访问 DataStore；缓存必须有失效规则。
+不要仅因为 Proto 更“结构化”就全部迁移；小型设置用 Preferences 往往更简单。
 
-### 8. 验收清单
-- [ ] 能用自己的话解释本课解决的问题和核心概念。
-- [ ] 能从空白文件按步骤完成最小实现。
-- [ ] 能处理至少一个失败、取消、重建或边界场景。
-- [ ] 有自动化测试或可重复的运行验证记录。
-- [ ] 能说明如何在现有 Java/XML 工程中渐进引入。
+## 3. 创建单一 DataStore
 
-### 9. 小测验
-主题偏好与商品列表分别放哪里？
+推荐通过顶层 delegate 或 DI 提供一个 DataStore 实例，避免同一文件创建多个实例：
 
----
+~~~kotlin
+val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
----
+private val THEME_KEY = stringPreferencesKey("theme")
+
+class SettingsRepository(
+    private val dataStore: DataStore<Preferences>
+) {
+    val theme: Flow<String> = dataStore.data
+        .map { preferences -> preferences[THEME_KEY] ?: "system" }
+
+    suspend fun setTheme(value: String) {
+        dataStore.edit { preferences ->
+            preferences[THEME_KEY] = value
+        }
+    }
+}
+~~~
+
+读取返回 Flow，UI 可观察设置变化；edit 是挂起写入并提供事务式更新。不要在 Activity 的每次重建中创建新 DataStore。
+
+## 4. Proto DataStore 的思路
+
+Proto 先定义 schema（例如 UserSettings.proto），生成类型化 message，再用 Serializer 处理默认值、读写和损坏恢复。字段编号一旦发布就应稳定，不要随意复用已删除的 field number。Proto 适合设置结构逐渐增长、希望 schema 明确的场景。
+
+## 5. 缓存不是“存下来就结束”
+
+缓存策略必须回答：
+- **Cache source**：缓存来自哪里，谁拥有它？
+- **Freshness**：多久算新鲜？由服务端时间、ETag、更新时间还是 TTL 决定？
+- **Refresh**：何时主动刷新？启动、下拉、进入页面还是后台同步？
+- **Fallback**：网络失败时是否展示旧缓存？是否标记 stale？
+- **Invalidation**：用户登出、账号切换、数据权限变化时如何清理？
+- **Conflict**：离线修改与服务端更新冲突如何处理？
+
+示例缓存元信息：
+
+~~~kotlin
+data class CacheMetadata(
+    val lastFetchedAtMillis: Long,
+    val etag: String?,
+    val isStale: Boolean
+)
+~~~
+
+业务列表通常放 Room；DataStore 只保存小型配置或缓存策略参数。缓存失效时间不应在多个页面各写一份。
+
+## 6. Room + 网络的 stale-while-revalidate 模型
+
+1. UI 先观察 Room，快速展示本地数据。
+2. Repository 根据 TTL 判断是否需要刷新。
+3. 网络成功后在事务中更新 Room 与同步时间。
+4. Room Flow 推送新结果给 UI。
+5. 网络失败时保留旧数据，并在 UiState 中提示“显示缓存内容”。
+
+不要让 UI 同时拼接两个来源；Repository 决定数据协调规则，数据库作为页面一致的数据源。
+
+## 7. 常见错误
+
+- 把大列表 JSON 塞进 DataStore。
+- 同一文件创建多个 DataStore 实例。
+- 在 UI 层直接访问 DataStore。
+- 只设置 TTL，却不考虑账号切换和权限变化。
+- 网络失败时清空缓存，造成页面空白。
+- 把 SharedPreferences 的同步读写迁移成每次页面都手动阻塞等待。
+- 认为缓存永远正确，没有版本、时间和失效策略。
+
+## 8. 实操步骤
+
+1. 将主题偏好从 SharedPreferences 迁移到 Preferences DataStore。
+2. 抽 SettingsRepository 暴露 theme Flow。
+3. ViewModel 把 theme 转为 UiState。
+4. 商品列表仍存 Room，不存 DataStore。
+5. 定义列表 TTL 和手动刷新策略。
+6. 断网启动应用，确认缓存仍能显示。
+7. 登录另一个账号，确认不会泄露前一账号的数据。
+
+## 9. 测试与验收
+
+- DataStore 单元测试：默认值、修改、重启后读取。
+- 缓存测试：新鲜缓存不重复请求，过期缓存触发刷新。
+- 异常测试：网络失败时保留旧数据并正确提示。
+- 安全测试：登出/账号切换清理或隔离用户数据。
+- 验收：能解释 DataStore 与 Room 的边界，并能说明 TTL 不等于完整缓存策略。
+
+## 10. Java 项目迁移
+
+可先封装 SettingsRepository，Java 页面通过 LiveData/回调读取设置，不需要立刻改成 Compose。迁移时保留旧 key 的读取与一次性转换逻辑，确认迁移成功后再移除旧存储。
+
+练习：实现主题设置、语言设置和商品离线缓存。思考：如果用户离线收藏商品后，服务端同时删除该商品，恢复网络时如何解决冲突？
 
 [上一案例](../06-room-sql-migration/README.md) · [下一案例](../08-navigation-deeplink-backstack/README.md)
