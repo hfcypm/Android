@@ -998,3 +998,75 @@ ViewHolder 持有的是它负责的 item View；其 Binding 生命周期与该 i
 5. 旋转设备，确认没有旧 Binding 引用导致的崩溃。
 
 这部分是可运行 Java/RecyclerView 示例；设备旋转和内存分析仍需在本地设备/模拟器完成，不将静态代码存在视为已完成设备验收。
+
+
+## 13. 统一实验交付：基础版、完整实现与 Wrong → Fixed
+
+### 13.1 基础实现（Minimum）
+
+先只实现一个 Fragment 和一份布局：在 `onCreateView()` inflate `FragmentCase01Binding`，在 `onViewCreated()` 设置按钮监听，在 `onDestroyView()` 清空 Binding。对应 Sample：`case01/Case01Fragment.kt`。从 Sample Lab 首页进入 **Case 01**，点击 Update view，文本应更新。
+
+核心代码：
+
+~~~kotlin
+private var _binding: FragmentCase01Binding? = null
+private val binding get() = checkNotNull(_binding)
+
+override fun onCreateView(
+    inflater: LayoutInflater,
+    container: ViewGroup?,
+    savedInstanceState: Bundle?
+): View {
+    _binding = FragmentCase01Binding.inflate(inflater, container, false)
+    return binding.root
+}
+
+override fun onDestroyView() {
+    _binding = null
+    super.onDestroyView()
+}
+~~~
+
+### 13.2 完整实现（Complete）
+
+在基础版上补齐：
+- 所有 View 访问都发生在 View 已创建之后；View 相关 Flow 订阅绑定到 `viewLifecycleOwner`。
+- Fragment View 销毁时释放 Binding；Fragment 重建 View 时重新 inflate，不能复用旧 Binding。
+- Java 入口 Case 01J 与 RecyclerView ViewHolder 示例分别验证 Java Binding 和列表项 Binding 生命周期。
+- 返回栈/旋转后重新进入页面，按钮仍能更新当前 View。
+
+### 13.3 错误演示：把 Binding 当作 Fragment 全生命周期对象
+
+**触发条件：** Fragment 的 View 被销毁，但 Fragment 实例仍在返回栈中保留。
+
+错误写法：
+
+~~~kotlin
+// WRONG：非空字段一直持有旧 View 树
+private lateinit var binding: FragmentCase01Binding
+
+override fun onCreateView(
+    inflater: LayoutInflater,
+    container: ViewGroup?,
+    savedInstanceState: Bundle?
+): View {
+    binding = FragmentCase01Binding.inflate(inflater, container, false)
+    return binding.root
+}
+// 缺少 onDestroyView() 清理
+~~~
+
+**表现与根因：** Fragment 可能继续引用已销毁的 View 树；再次创建 View 时旧引用可能被误用，且旧 View 无法及时释放。
+
+**修复：** 使用 nullable backing property，在 `onDestroyView()` 中置空；只在 View 生命周期内访问非空 getter。修复代码见 `Case01Fragment.kt`。
+
+**防回归验证：** 当前 Sample Lab 的 Case 01 旋转/切换手工矩阵可观察 View 重建；本案例目前没有专属自动化生命周期测试，不能将手工验收写成自动化测试。Batch C 将补自动化验证。
+
+### 13.4 测试与实验入口
+
+- 自动化：当前没有专属 Case 01 生命周期自动化测试。
+- 手工：进入 Case 01，点击按钮；旋转设备；切换到其他案例再返回；确认新 View 正常更新且无崩溃。
+- Java 对照：从首页进入 Case 01J，滚动列表，观察 ViewHolder 复用。
+- 重置：退出案例并重新进入即可重建页面；不需要先运行其他案例。
+- 代码路径：`samples/android-modern/app/src/main/java/com/example/androidmodernlab/case01/Case01Fragment.kt`。
+
