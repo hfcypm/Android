@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:padding="16dp" android:text="Android Modern · Cases 01–09 · Kotlin + Java" android:textSize="20sp" android:textStyle="bold" />
+        android:padding="16dp" android:text="Android Modern · Cases 01–10 · Kotlin + Java" android:textSize="20sp" android:textStyle="bold" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:paddingHorizontal="8dp">
         <Button android:id="@+id/case01Button" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minWidth="0dp" android:text="01" />
@@ -18,6 +18,7 @@
         <Button android:id="@+id/case07Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="07 DataStore" />
         <Button android:id="@+id/case08Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="08 Navigation" />
         <Button android:id="@+id/case09Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="09 Hilt" />
+        <Button android:id="@+id/case10Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="10 Paging" />
     </LinearLayout>
     <FrameLayout android:id="@+id/contentContainer" android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="1" />
