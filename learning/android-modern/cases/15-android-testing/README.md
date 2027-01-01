@@ -135,3 +135,18 @@ CI 至少运行 JVM 单元测试；有 Android SDK 环境时运行 instrumentati
 ## 12. Sample Lab：可测试架构实战
 
 首页点击 `15 Testing`，使用 Fake Repository 驱动 ViewModel 状态。源码位于 `case15/`，测试位于 `src/test/.../case15/Case15ViewModelTest.kt`。测试覆盖成功数据与 Repository 失败，不依赖真实网络或 UI。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+为 ViewModel/Repository 建立 Fake，验证至少成功、空态和失败状态；使用虚拟时间控制协程，不依赖 Thread.sleep 或真实网络。
+
+### Complete
+按 Unit/Integration/UI 分层，隔离数据库和调度器，验证取消/重试/迁移；UI 测试聚焦用户可观察行为，CI 保存测试报告。
+
+### Wrong → Fixed：测试共享可变状态且依赖执行顺序
+**触发：** 多个测试复用同一 Fake/数据库实例并修改状态。**错误：** 单独运行通过、整套运行随机失败。**根因：** 测试没有独立初始化与清理。**修复：** 每个用例创建独立 Fake/数据库，使用规则恢复 Main dispatcher，并断言最终行为而非无关内部调用。**防回归：** 多次重复运行测试任务，并随机/并行执行可隔离用例。
+
+### 测试与实验
+入口：Sample Lab「15 Testing」。自动化：Case15ViewModelTest，执行 gradle :app:testDebugUnitTest。该测试覆盖 Fake Repository 的成功/失败状态，不等同 UI/E2E 测试。重置：每个测试创建新 Fake。CI 只编译 AndroidTest 源码时必须明确标记“未执行”。
