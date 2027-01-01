@@ -7,7 +7,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
@@ -25,7 +24,6 @@ class ProductSearchViewModel(
     private val query = MutableStateFlow("")
 
     val uiState = query
-        .distinctUntilChanged()
         .flatMapLatest { currentQuery ->
             flow<ProductSearchUiState> {
                 emit(ProductSearchUiState.Loading)
