@@ -1,53 +1,152 @@
 > Android Modern · 案例 10 · 基础
 >
-> **内容状态：Guide（讲义已整理）**。是否已实现、运行和测试，请以本案例的实操记录为准。
+> **内容状态：Guide（详细讲义）**。本课先掌握网络分页，再理解本地缓存与 RemoteMediator。
 
 # 案例 10：Paging 3
 
-### 1. 要解决的问题
-手写滚动监听或全量加载造成内存和分页边界问题。
+## 0. 学习目标
 
-### 2. 核心心智模型
-PagingSource 加载页；Pager 生成 PagingData；RemoteMediator 协调远端与本地；LoadState 驱动 UI。
+解决列表一次性加载全部数据带来的内存、耗时和分页边界问题。掌握 PagingSource、Pager、PagingData、PagingConfig、LoadState 与 RemoteMediator 的职责，能处理刷新、追加、重试和空列表。
 
-### 3. 分步实施
-1. 确认分页协议
-2. 实现 load/nextKey
-3. Repository 返回 Pager.flow
-4. cachedIn
-5. UI 展示刷新/追加/重试
-6. 进阶 RemoteMediator。
+## 1. 手写分页的问题
 
-### 4. 核心代码
-```kotlin
-val flow = Pager(PagingConfig(pageSize = 20)) {
- ProductPagingSource(api)
-}.flow.cachedIn(viewModelScope)
-```
+旧实现通常在 RecyclerView.OnScrollListener 中判断是否接近底部，再拼接下一页。容易出现：
+- 快速滚动重复请求同一页。
+- 旋转后重复加载或页码丢失。
+- 列表更新与加载状态耦合。
+- 空页、最后一页、重复数据和请求失败处理分散。
 
-**代码理解：** 谁创建和持有关键对象？它在哪个线程/协程执行？生命周期结束、请求取消或发生异常时会怎样？
+Paging 将加载状态、请求调度和列表呈现标准化，但仍需要正确实现后端分页协议。
 
-### 5. 独立练习
-覆盖空页、最后一页、重复数据、游标失效。
+## 2. 分页协议先确认
 
-### 6. 运行与测试验证
-测试 nextKey、刷新和追加错误。
+常见协议：
+- Page number：page=1、2、3。
+- Offset/limit：offset=0、20、40。
+- Cursor：nextCursor 由服务端返回。
 
-### 7. 常见错误
-不要把 PagingData 转完整 List。
+不要假设所有 API 的页码从 0 或 1 开始。Cursor 通常更适合数据持续变化的列表，因为 offset 在插入/删除时可能导致重复或漏项。
 
-### 8. 验收清单
-- [ ] 能用自己的话解释本课解决的问题和核心概念。
-- [ ] 能从空白文件按步骤完成最小实现。
-- [ ] 能处理至少一个失败、取消、重建或边界场景。
-- [ ] 有自动化测试或可重复的运行验证记录。
-- [ ] 能说明如何在现有 Java/XML 工程中渐进引入。
+## 3. PagingSource
 
-### 9. 小测验
-PagingSource 与 RemoteMediator 分别负责什么？
+~~~kotlin
+class ProductPagingSource(
+    private val api: ProductApi
+) : PagingSource<Int, Product>() {
 
----
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Product> {
+        val page = params.key ?: 1
+        return try {
+            val response = api.getProducts(page = page, pageSize = params.loadSize)
+            LoadResult.Page(
+                data = response.items.map(ProductDto::toDomain),
+                prevKey = if (page == 1) null else page - 1,
+                nextKey = if (response.items.isEmpty() || !response.hasMore) null else page + 1
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            LoadResult.Error(e)
+        }
+    }
 
----
+    override fun getRefreshKey(state: PagingState<Int, Product>): Int? {
+        val anchor = state.anchorPosition ?: return null
+        return state.closestPageToPosition(anchor)?.prevKey?.plus(1)
+            ?: state.closestPageToPosition(anchor)?.nextKey?.minus(1)
+    }
+}
+~~~
+
+示例假设后端使用从 1 开始的页码并返回 hasMore。实际 key 算法必须根据接口契约调整。getRefreshKey 的目标是刷新后尽量回到用户当前阅读位置附近。
+
+## 4. Pager 与 ViewModel
+
+~~~kotlin
+val products: Flow<PagingData<Product>> =
+    Pager(
+        config = PagingConfig(
+            pageSize = 20,
+            initialLoadSize = 40,
+            prefetchDistance = 5,
+            enablePlaceholders = false
+        ),
+        pagingSourceFactory = { ProductPagingSource(api) }
+    ).flow.cachedIn(viewModelScope)
+~~~
+
+- pageSize：每次常规加载的数量。
+- initialLoadSize：首次加载建议数量，不保证服务端一定按此返回。
+- prefetchDistance：距离已加载边缘多远时提前请求。
+- enablePlaceholders：是否显示未加载位置占位，取决于数据源是否支持总数和占位。
+
+cachedIn(viewModelScope) 让同一 ViewModel 生命周期内的分页流可共享，配置变化时避免无谓重新开始。
+
+## 5. RecyclerView UI
+
+使用 PagingDataAdapter，提交数据流并观察 loadState。Compose 使用 collectAsLazyPagingItems()。
+
+UI 至少区分：
+- Refresh Loading：首次加载或下拉刷新。
+- Append Loading：追加下一页。
+- Refresh Error：首屏失败，展示整页重试。
+- Append Error：保留已有列表，在底部展示重试。
+- Empty：刷新完成且列表为空。
+
+不要在每次滚动回调中自己再发一次网络请求；让 Paging 管理追加加载。
+
+## 6. RemoteMediator：本地缓存 + 远端
+
+当 Room 是页面数据源、网络负责刷新缓存时，RemoteMediator 协调两者：
+1. Pager 从 Room PagingSource 读取页面。
+2. RemoteMediator 请求网络。
+3. 网络结果写入 Room。
+4. Room 发出变化，PagingSource 更新 UI。
+
+需要 remote_keys 表保存 cursor/page 等远端位置。写入商品和 remote key 应在同一数据库事务中，避免数据与分页位置不一致。
+
+## 7. 常见错误
+
+- 把 PagingData 收集后转成完整 List，失去分页价值。
+- nextKey 在最后一页仍返回，造成无限空请求。
+- key 起始页和后端协议不一致。
+- 不处理重复项或服务端数据变化。
+- RemoteMediator 更新数据与 remote key 不在同一事务。
+- 刷新错误时把旧列表清空，导致用户失去可用内容。
+- 不区分 Refresh 与 Append 错误。
+
+## 8. 测试
+
+使用 PagingSource 的测试工具验证：
+- 首屏 key 与请求参数。
+- 中间页 nextKey/prevKey。
+- 最后一页 nextKey 为 null。
+- 空响应和异常响应。
+- getRefreshKey 在 anchorPosition 附近恢复。
+- RemoteMediator 离线缓存、刷新、追加和数据库事务。
+
+## 9. 实操步骤
+
+1. 与后端确认分页协议。
+2. 实现 ProductPagingSource。
+3. 配置 Pager 与 cachedIn。
+4. UI 展示 PagingDataAdapter 或 LazyPagingItems。
+5. 分别实现 Refresh/Append Loading、Error、Retry 和 Empty。
+6. 验证最后一页与快速滚动。
+7. 进阶：加入 Room + RemoteMediator。
+
+## 10. Java 项目迁移
+
+Paging 3 支持 RecyclerView 传统 View 项目，不要求迁移 Compose。可先替换一个长列表，保留现有 Adapter item layout，再逐步把数据源改为 PagingData。
+
+## 11. 验收与练习
+
+- [ ] 能解释 PagingSource、Pager、PagingData 的关系。
+- [ ] 能按接口协议计算 nextKey。
+- [ ] 能处理最后一页、空页和失败重试。
+- [ ] 能解释 RemoteMediator 为什么不是 PagingSource 的替代品。
+- [ ] 不将 PagingData 全量转成 List。
+
+练习：实现商品列表 cursor 分页，覆盖游标过期、重复商品、刷新和追加失败。思考：如果用户在翻页过程中后台新增商品，offset 与 cursor 分页分别可能出现什么问题？
 
 [上一案例](../09-dependency-injection-hilt/README.md) · [下一案例](../11-workmanager/README.md)

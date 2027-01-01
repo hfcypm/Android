@@ -1,52 +1,127 @@
 > Android Modern · 案例 14 · 基础
 >
-> **内容状态：Guide（讲义已整理）**。是否已实现、运行和测试，请以本案例的实操记录为准。
+> **内容状态：Guide（详细讲义）**。本课以渐进迁移为目标，不要求重写旧页面。
 
 # 案例 14：View 与 Compose 渐进互操作
 
-### 1. 要解决的问题
-旧项目担心 Compose 必须整体重写。
+## 0. 学习目标
 
-### 2. 核心心智模型
-ComposeView 把 Compose 放进 View；AndroidView 把 View 放进 Compose；Composition 与宿主生命周期对齐。
+在已有 Java/Kotlin + XML 项目中引入 Compose，而不是推倒重来。掌握 ComposeView、AndroidView、Composition 生命周期、ViewCompositionStrategy、状态单一来源和互操作测试。
 
-### 3. 分步实施
-1. 选低风险组件
-2. 嵌入 ComposeView
-3. 设置销毁策略
-4. 注入状态和回调
-5. 必要时 AndroidView 包装旧控件
-6. 回归主题/insets。
+## 1. 两个方向的桥接
 
-### 4. 核心代码
-```kotlin
-composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-composeView.setContent { ProductPriceCard(price, onClick) }
-```
+- ComposeView：在传统 View/Fragment 页面中承载 Compose UI。
+- AndroidView：在 Compose 页面中承载传统 Android View 或第三方 View 控件。
 
-**代码理解：** 谁创建和持有关键对象？它在哪个线程/协程执行？生命周期结束、请求取消或发生异常时会怎样？
+这使迁移可以按组件或页面分批进行。一个应用可以长期混合使用 View 与 Compose。
 
-### 5. 独立练习
-只迁移详情页价格卡片，保留 Fragment 与 ViewModel。
+## 2. 在 XML 中放 ComposeView
 
-### 6. 运行与测试验证
-旋转、返回、重复创建销毁 Fragment，检查释放。
+~~~xml
+<androidx.compose.ui.platform.ComposeView
+    android:id="@+id/compose_price_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content" />
+~~~
 
-### 7. 常见错误
-View 与 Compose 不要同时维护同一业务状态。
+Fragment 中：
 
-### 8. 验收清单
-- [ ] 能用自己的话解释本课解决的问题和核心概念。
-- [ ] 能从空白文件按步骤完成最小实现。
-- [ ] 能处理至少一个失败、取消、重建或边界场景。
-- [ ] 有自动化测试或可重复的运行验证记录。
-- [ ] 能说明如何在现有 Java/XML 工程中渐进引入。
+~~~kotlin
+override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    binding.composePriceCard.setViewCompositionStrategy(
+        ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+    )
+    binding.composePriceCard.setContent {
+        AppTheme {
+            ProductPriceCard(
+                price = uiState.price,
+                onBuy = viewModel::buy
+            )
+        }
+    }
+}
+~~~
 
-### 9. 小测验
-为什么 ComposeView 要跟随 View 生命周期？
+Fragment View 销毁时，Composition 应随 ViewTreeLifecycleOwner 释放。策略要根据宿主环境选择；不要让 Composition 比它所依赖的 View 生命周期更长。
 
----
+## 3. 在 Compose 中包装旧 View
 
----
+~~~kotlin
+@Composable
+fun LegacyMapView(
+    modifier: Modifier = Modifier,
+    onMarkerClick: (String) -> Unit
+) {
+    AndroidView(
+        modifier = modifier,
+        factory = { context ->
+            LegacyMapWidget(context).apply {
+                setOnMarkerClickListener(onMarkerClick)
+            }
+        },
+        update = { view ->
+            view.setOnMarkerClickListener(onMarkerClick)
+        }
+    )
+}
+~~~
+
+factory 创建 View；update 在输入参数变化时更新现有 View。不要在每次 update 中重新 new View 或重复注册不可清理的监听器。若 View 需要销毁资源，使用对应释放 API/DisposableEffect 协调。
+
+## 4. 状态只能有一个事实来源
+
+例如价格和收藏状态由 ViewModel 管理：
+- Compose 子组件只接收 price/isFavorite 与回调。
+- 旧 View 通过 AndroidView update 接收同一份状态。
+- 不允许 Compose 与旧 View 各自保存一份收藏值，再靠互相同步。
+
+互操作层只负责桥接，不应变成新的业务状态中心。
+
+## 5. 主题、Insets 与尺寸
+
+混合页面容易出现：
+- Compose Material Theme 与 XML Theme 颜色/字体不一致。
+- WindowInsets 在父 View 与 Compose Scaffold 重复应用。
+- ComposeView wrap_content 测量与传统父布局冲突。
+- 点击区域和无障碍语义不一致。
+
+迁移一个组件时同时检查字体、颜色、深色模式、Insets、滚动嵌套和无障碍。
+
+## 6. 常见错误
+
+- Composition 没有随 Fragment View 销毁。
+- 每次 onViewCreated 都创建新 Composition 却不处理旧对象。
+- AndroidView.update 中重复创建 View。
+- 两套 UI 各自维护业务状态。
+- View/Compose 双重应用 Insets。
+- 只测试首次显示，不测试 Fragment 反复创建销毁。
+- 迁移时把主题和导航也一次性重写，扩大回归范围。
+
+## 7. 渐进迁移策略
+
+1. 选择低风险、边界清楚的组件，例如价格卡片或空态。
+2. 保持原 Fragment、ViewModel、Repository 不变。
+3. 用 ComposeView 替换单个 XML 子区域。
+4. 对照截图和交互测试。
+5. 反向验证 AndroidView 能包装暂时无法替换的旧控件。
+6. 组件稳定后再迁移整页，不要先拆业务架构。
+
+## 8. 测试与验收
+
+- Fragment 进入、离开、返回和旋转，Composition 正确释放/重建。
+- ComposeView 点击回调能到达 ViewModel。
+- AndroidView 的输入变化正确更新旧控件。
+- 主题、字体缩放、Insets、滚动与无障碍保持一致。
+- LeakCanary/内存分析未发现旧 Activity/View 被长期持有。
+
+## 9. Java 项目迁移
+
+Java Fragment 可通过 ViewBinding/普通 findViewById 获取 ComposeView，再调用 setContent（需 Kotlin 扩展或 Java 可访问的互操作入口）。更简单的策略是先新建 Kotlin UI 组件，通过现有 Fragment 容器承载。不要为引入 Compose 而要求旧 Java 模块一次迁 Kotlin。
+
+## 10. 练习
+
+只迁移商品详情页的价格卡片，保留 Fragment、ViewModel 和网络层。然后用 AndroidView 包装一个尚无 Compose 替代方案的旧控件。
+
+思考：如果 ComposeView 在 Fragment 的 View 销毁后仍保留 Composition，它可能继续持有哪些对象？为什么？
 
 [上一案例](../13-compose-state-effects-navigation/README.md) · [下一案例](../15-android-testing/README.md)

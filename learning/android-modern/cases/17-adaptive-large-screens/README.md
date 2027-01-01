@@ -1,54 +1,116 @@
-> Android Modern · 案例 17 · 基础
+> Android Modern · 案例 17 · 进阶
 >
-> **内容状态：Guide（讲义已整理）**。是否已实现、运行和测试，请以本案例的实操记录为准。
+> **内容状态：Guide（详细讲义）**。Window Size Class 与 Material adaptive API 随 AndroidX 版本演进，请核对当前版本。
 
 # 案例 17：大屏、折叠屏与自适应 UI
 
-### 1. 要解决的问题
-按型号或横竖屏硬编码，resize 后布局挤压或留白。
+## 0. 学习目标
 
-### 2. 核心心智模型
-WindowSizeClass 描述当前窗口；信息架构决定单栏/双栏；折叠姿态影响布局。
+从“按手机型号/横竖屏写布局”转向“根据当前可用窗口空间决定信息布局”。掌握 Window Size Class、列表-详情双栏、状态提升、分屏/自由窗口和折叠姿态对 UI 的影响。
 
-### 3. 分步实施
-1. 按窗口宽度分类
-2. Compact 单栏
-3. Medium/Expanded 双栏
-4. 选中 ID 提升到状态层
-5. 处理分屏/resize/Insets。
+## 1. 为什么不能只判断设备型号
 
-### 4. 核心代码
-```kotlin
-when (widthClass) {
- COMPACT -> SinglePane(selectedId)
- MEDIUM -> ListDetailPane(selectedId)
- EXPANDED -> ExpandedCatalog(selectedId)
+同一台平板可以分屏成窄窗口；同一台折叠屏展开后也可能有不同可用空间；桌面窗口可自由调整尺寸。设备类别并不等于当前窗口大小。
+
+布局决策应基于当前 window width/height class 和应用的信息架构，而不是简单判断“是不是平板”。
+
+## 2. 信息架构先于断点
+
+商品目录页面：
+- Compact：列表与详情分开导航。
+- Medium：根据宽度决定是否展示双栏。
+- Expanded：列表在左、详情在右，保留选择上下文。
+
+不要为了填满宽屏而机械地把所有控件拉宽。先决定哪些信息适合并列展示。
+
+## 3. 核心状态是 selectedId
+
+~~~kotlin
+data class CatalogUiState(
+    val products: List<Product>,
+    val selectedProductId: String?
+)
+~~~
+
+选择状态由 ViewModel/页面状态所有者管理。窗口从 Compact 变为 Expanded 时，布局结构变化，但 selectedProductId 不应丢失。
+
+## 4. 布局分支示意
+
+~~~kotlin
+when (windowSizeClass.windowWidthSizeClass) {
+    WindowWidthSizeClass.COMPACT -> {
+        CatalogListScreen(
+            onProductClick = { id -> onNavigateToDetail(id) }
+        )
+    }
+    WindowWidthSizeClass.MEDIUM,
+    WindowWidthSizeClass.EXPANDED -> {
+        CatalogListDetailScreen(
+            selectedProductId = state.selectedProductId,
+            onSelectProduct = viewModel::selectProduct
+        )
+    }
 }
-```
+~~~
 
-**代码理解：** 谁创建和持有关键对象？它在哪个线程/协程执行？生命周期结束、请求取消或发生异常时会怎样？
+API 名称与分类阈值以所用 Material3 Adaptive/WindowSizeClass 版本为准。这里强调的是根据窗口环境选择信息布局，而不是提供跨版本固定代码。
 
-### 5. 独立练习
-手机点商品跳页；平板右侧显示详情；resize 后保留选择。
+## 5. 折叠姿态与铰链
 
-### 6. 运行与测试验证
-多窗口宽度、横竖屏、分屏和连续 resize。
+折叠设备可能报告折叠特征（折痕/铰链位置、遮挡或分隔区域）和姿态。不要把铰链区域当成普通可绘制区域；双栏布局可将内容放在两个显示区域，但应根据实际设备能力与 WindowManager 信息决定。
 
-### 7. 常见错误
-不要按设备型号决定布局；横屏不等于大屏。
+## 6. 关键设计原则
 
-### 8. 验收清单
-- [ ] 能用自己的话解释本课解决的问题和核心概念。
-- [ ] 能从空白文件按步骤完成最小实现。
-- [ ] 能处理至少一个失败、取消、重建或边界场景。
-- [ ] 有自动化测试或可重复的运行验证记录。
-- [ ] 能说明如何在现有 Java/XML 工程中渐进引入。
+- 断点由可用窗口宽度决定，不由品牌或型号决定。
+- 高度也重要：横屏手机可能宽但高度很短。
+- 分屏与窗口 resize 要支持连续变化。
+- selected ID、筛选、滚动位置等 UI 状态在布局切换时保持。
+- 避免固定宽度导致大字体/辅助功能下溢出。
+- 触控目标、键盘、Insets 与鼠标/键盘输入也需验证。
 
-### 9. 小测验
-窗口尺寸为何比设备型号更适合布局判断？
+## 7. 常见错误
 
----
+- 只在平板上启用双栏，不看窗口真实宽度。
+- 认为横屏一定是 Expanded。
+- resize 时重新创建业务状态，丢失选中项。
+- 双栏详情使用列表对象直接传递，未按 ID 加载最新数据。
+- 忽略铰链/折痕遮挡。
+- 只在一个模拟器尺寸下验收。
 
----
+## 8. 实操步骤
+
+1. 设计 Compact 列表→详情流程。
+2. 定义 selectedProductId 与列表状态。
+3. 添加 Medium/Expanded 列表-详情布局。
+4. 在窗口 resize 时保持选择。
+5. 测试分屏、自由窗口、横竖屏和折叠/展开。
+6. 检查字体缩放、键盘、Insets 和无障碍。
+
+## 9. 测试矩阵
+
+| 环境 | 重点 |
+|---|---|
+| 小窗口手机 | 单栏导航、返回栈 |
+| 大屏平板 | 双栏比例、空详情占位 |
+| 分屏窗口 | 断点随窗口变化 |
+| 横屏手机 | 高度不足时避免拥挤 |
+| 折叠/展开 | 状态保留、铰链区域 |
+| 大字体 | 文本换行、控件可达 |
+
+## 10. Java/XML 渐进迁移
+
+可以继续用 ConstraintLayout、资源限定符和 Fragment；重点是将布局选择依据从设备型号转向窗口尺寸，并把选中项状态提升到稳定状态所有者。Compose 不是实现自适应 UI 的前置条件。
+
+## 11. 验收与练习
+
+- [ ] 能解释设备尺寸与窗口尺寸差异。
+- [ ] Compact/Medium/Expanded 有清晰的信息布局策略。
+- [ ] 窗口变化时选中项和筛选状态保留。
+- [ ] 在分屏/resize/大字体下可用。
+- [ ] 折叠屏铰链区域不会遮挡重要内容。
+
+练习：手机点击商品进入详情；平板右侧显示详情；拖动分屏宽度时在单栏/双栏之间切换但保留 selectedProductId。
+
+思考：为什么 Window Size Class 比 isTablet 判断更可靠？一个 Expanded 页面是否一定应该使用双栏？
 
 [上一案例](../16-r8-release-baseline-profiles/README.md) · [下一案例](../18-offline-first-catalog-app/README.md)

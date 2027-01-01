@@ -1,26 +1,39 @@
-> Android Modern · 案例 20 · 进阶
+> Android Modern · 案例 20 · 平台进阶
 >
-> **内容状态：Guide（讲义已整理）**。是否已实现、运行和测试，请以本案例的实操记录为准。
+> **内容状态：Guide（详细讲义）**。Android 15+ 对 edge-to-edge 的行为有重要变化；请按 targetSdk 与 AndroidX 版本验证。
 
 # 案例 20：Edge-to-edge、WindowInsets 与 Predictive Back
 
-### 目标与旧方案对比
-旧页面常把状态栏/导航栏当作系统预留的固定区域，依赖默认窗口布局；现代 Android 要求应用正确处理内容绘制到系统栏背后的情况，并让返回手势能预览返回结果。不要用固定 dp 顶部间距或全局给根布局加 padding 来“修复”所有页面。
+## 0. 学习目标
 
-### 核心模型
-- Window 是绘制边界；Insets 描述系统栏、显示缺口、IME 和手势区域。
-- 背景可以延伸到系统栏后面；可点击控件与重要文本必须避开遮挡区域。
-- Insets 应由明确的 UI 容器消费/分发，避免父子重复叠加。
-- Predictive Back 是可取消的手势过程；用户未完成手势时不能提前执行最终返回动作。
+理解应用窗口、系统栏、IME、手势区域之间的关系；能够让背景绘制到系统栏后方，同时保证文本、按钮等重要内容不被遮挡；理解 Predictive Back 是可取消的手势过程，并正确管理返回行为。
 
-### View 系列实施
-1. 在 Activity 启用 edge-to-edge（根据项目 AndroidX Core 版本选用官方推荐 API）。
-2. 根容器负责系统栏 Insets；滚动内容、顶部栏、底部操作区分别明确 padding/margin 归属。
-3. 对 IME 使用独立 Insets 类型，验证输入框聚焦、键盘弹出和收起。
-4. 移除拦截 KEYCODE_BACK / 旧式 onBackPressed() 的自定义返回逻辑，优先使用 AndroidX OnBackPressedDispatcher。
-5. 只有确实需要自定义返回行为时才注册 callback；callback 的 enabled 状态应来自可观察 UI 状态。
+## 1. Edge-to-edge 是什么
 
-```kotlin
+传统布局常假设状态栏和导航栏区域由系统预留，内容从系统栏下方开始。Edge-to-edge 允许应用内容延伸到系统栏背后，系统栏透明或半透明，应用自行处理内容安全区域。
+
+注意两个概念：
+- **绘制区域**：背景可以延伸到状态栏/导航栏后面，形成沉浸式视觉。
+- **交互安全区域**：文字、输入框、按钮等重要内容应避开系统栏、刘海和手势冲突区域。
+
+Edge-to-edge 不等于“把整个根布局随便加一个 padding”。
+
+## 2. Insets 的类型
+
+常见 WindowInsets：
+- systemBars：状态栏、导航栏等系统栏。
+- displayCutout：刘海/挖孔等显示缺口。
+- ime：软键盘区域。
+- systemGestures / mandatorySystemGestures：系统手势区域。
+- tappableElement：可点击系统元素区域。
+
+不同页面需要的 Insets 不同。顶部沉浸图片可能让背景延伸到 status bar，但标题仍需 top inset；底部输入框需要 IME inset；边缘手势控件还需考虑 gesture inset。
+
+## 3. View 系列处理
+
+~~~kotlin
+WindowCompat.setDecorFitsSystemWindows(window, false)
+
 ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
     val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
     view.updatePadding(
@@ -31,33 +44,77 @@ ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
     )
     insets
 }
-```
+~~~
 
-> 示例展示 Insets 的读取方式。真实页面不要不加判断地把所有 Insets 都加到根布局；应按页面结构决定由哪个容器处理，避免重复 padding。
+这是读取和应用 Insets 的示意。真实页面应由明确的容器负责相应 Insets：
+- 背景容器可 edge-to-edge。
+- Toolbar 负责顶部安全距离。
+- Bottom action bar 负责底部系统栏距离。
+- 输入区域负责 IME 避让。
 
-### Compose 实施
-- 使用 WindowInsets / Material 组件提供的 inset 支持。
-- 明确 Scaffold 的 innerPadding 是否已应用，不要再次叠加同一系统栏 Insets。
-- 自定义手势动画时评估 PredictiveBackHandler；普通返回优先使用导航框架默认处理。
+如果父容器已应用 Insets，子容器不要再重复加同一组值。需要时使用 WindowInsetsAnimationCompat 处理键盘动画。
 
-### 测试与验收
-- Android 15+、手势导航、三键导航分别检查。
-- 状态栏透明/对比度、刘海屏、横屏、底部导航、输入法弹出均无控件遮挡。
-- 从详情页侧滑返回时预览正确；中途取消手势时页面状态不变。
-- 页面退出、Dialog、WebView、嵌套导航各自只处理自己负责的返回行为。
+## 4. Compose 系列处理
 
-### 常见错误
-- 根布局和子布局重复消费同一 Insets。
+Compose 可使用 WindowInsets、Scaffold 的 contentWindowInsets/innerPadding，以及 Material 组件内置的 inset 支持。关键是明确谁负责消费系统栏与 IME：
+- Scaffold 已提供 innerPadding 时，确认是否包含系统栏 Insets。
+- 不要同时对根布局和每个子项重复应用 systemBars。
+- 背景与内容可使用不同 inset 策略。
+- 软键盘出现时验证输入框、底部按钮和滚动区域。
+
+## 5. Predictive Back
+
+Predictive Back 让用户在完成返回手势前预览返回结果。它是一个可取消的交互过程：
+- 手势开始：可以开始预览。
+- 手势进度：UI 可根据进度进行可逆动画。
+- 手势完成：真正执行返回。
+- 手势取消：恢复原状态，不能留下已提交的业务副作用。
+
+普通 Navigation/系统返回优先使用平台与 AndroidX 默认集成。只有确实需要自定义行为时才注册返回 callback，并保持 enabled 状态与当前 UI 状态一致。
+
+## 6. 旧返回代码迁移
+
+旧项目可能重写 onBackPressed() 或拦截 KEYCODE_BACK。应逐步迁移到 OnBackPressedDispatcher/Navigation 的返回处理。不要在手势刚开始时就清空表单、提交数据或关闭不可恢复资源。
+
+## 7. 常见错误
+
 - 把状态栏高度写死为 24dp。
-- 为记录埋点而消费返回事件，导致系统动画失效。
-- 手势刚开始就清空表单或提交业务操作。
-- 只在模拟器默认导航模式下验收。
+- 根布局与子布局重复消费 Insets。
+- 所有 Insets 都加到根布局，导致页面内容整体偏移。
+- 忽略 IME Insets，键盘遮挡输入框。
+- 忽略 displayCutout 和横屏刘海。
+- 仅测试三键导航，不测试手势导航。
+- 在 Predictive Back 手势完成前执行不可逆操作。
+- 自定义 callback 抢占系统返回，却不提供正确的返回动画。
 
-### 练习与小测验
-给一个旧 Fragment 页面增加沉浸式顶部图片、固定底部购买按钮和输入框。分别说明背景绘制区域、可点击区域、IME 区域由谁处理。**小测验：** Predictive Back 手势被用户取消时，哪些状态绝不能已经发生不可逆改变？
+## 8. 实操步骤
 
----
+1. 选一个带顶部图片、Toolbar、底部按钮和输入框的旧页面。
+2. 启用 edge-to-edge。
+3. 让背景延伸到系统栏后方。
+4. 只给 Toolbar/底部交互区应用对应 Insets。
+5. 加入 IME 适配。
+6. 清理旧式返回拦截，验证系统返回。
+7. 若有自定义返回动画，验证手势完成与取消两条路径。
 
----
+## 9. 测试矩阵
+
+- Android 15+ 与项目支持的较低版本。
+- 手势导航、三键导航。
+- 状态栏、导航栏透明度和图标对比度。
+- 刘海屏、横屏、分屏。
+- 键盘弹出/收起、输入法切换。
+- Dialog、WebView、嵌套导航。
+- Predictive Back 完成与中途取消。
+
+## 10. 验收与练习
+
+- [ ] 背景可延伸到系统栏后面，重要内容不被遮挡。
+- [ ] Insets 由明确容器处理，没有重复 padding。
+- [ ] IME 弹出时输入区域可见。
+- [ ] 手势导航与三键导航都正常。
+- [ ] 返回手势取消时业务状态没有提前改变。
+
+练习：为旧 Fragment 页面增加沉浸式顶部图片、固定底部购买按钮和输入框，画出每个容器负责的 Insets。思考：Predictive Back 被取消时，哪些状态绝不能已经发生不可逆改变？
 
 [上一案例](../19-kotlin-multiplatform/README.md) · [下一案例](../21-credential-manager-passkeys/README.md)
