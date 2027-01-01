@@ -13,7 +13,7 @@
 | 跨平台选修 | 19 | Kotlin Multiplatform |
 | 平台进阶 | 20–22 | Edge-to-edge/Insets/Predictive Back、Passkeys、Photo Picker |
 
-## 全部案例
+## 可运行代码状态\n\n目前仓库提供案例 01–04 的首批可运行 Sample，入口、构建命令和测试说明见[可运行案例实验室](../sample-lab.md)。案例 05–22 保持 Guide 状态，后续按[实现路线](../implementation-roadmap.md)逐批补齐；不要把课程文档存在误认为完整代码已实现。\n\n## 全部案例
 
 ### 第一阶段：基础架构
 
