@@ -1,6 +1,6 @@
 > Android Modern · 案例 03 · 基础
 >
-> **内容状态：Guide（详细讲义）**。Dispatcher、网络客户端与测试依赖需按项目版本配置。
+> **内容状态：Guide + Sample 实现**。本课已有可运行的 ViewModel/Repository/Fragment 示例，并覆盖加载成功、失败与取消的 JVM 单元测试；商品详情并发加载仍作为独立练习。
 
 # 案例 03：Coroutines 与结构化并发
 
