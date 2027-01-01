@@ -139,7 +139,7 @@ Activity Result API 同样可用于 Java Activity/Fragment。可以先把旧的 
 
 ## 12. Sample Lab：Photo Picker 与最小权限
 
-首页点击 `22 Picker`，可以选择单张或最多五张图片。使用 Activity Result 的 PickVisualMedia / PickMultipleVisualMedia；示例没有申请 READ_MEDIA_IMAGES 或 READ_EXTERNAL_STORAGE。
+首页点击 `22 Picker`，可以选择单张或最多五张图片；可点击 Read selected image stream，通过 ContentResolver.openInputStream 在 IO Dispatcher 读取少量字节，避免把 URI 当文件路径或在主线程读取。使用 Activity Result 的 PickVisualMedia / PickMultipleVisualMedia；示例没有申请 READ_MEDIA_IMAGES 或 READ_EXTERNAL_STORAGE。
 
 自动化：`PhotoSelectionValidatorTest` 使用 Robolectric 验证 content URI、image MIME、null 和非 content URI 边界；执行 `gradle :app:testDebugUnitTest`。设备验收仍需选择图片、取消选择、从系统返回，并确认真实 Provider 授权与 ContentResolver 读取行为。若业务要长期后台读取，需根据系统版本与 Picker 返回的授权能力评估是否持久化 URI 权限；不要为了展示图片而默认申请整个媒体库权限。
 
