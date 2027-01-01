@@ -232,3 +232,18 @@ fun getProduct_mapsResponse() = runTest {
 - OkHttp 日志默认不输出请求/响应 Body，避免把令牌、个人数据写入日志。
 - 生产项目应统一处理 HTTP 状态码、超时、重试、认证刷新、错误模型和脱敏日志。
 - 不要在 Fragment 中直接创建 Retrofit；本示例将创建逻辑集中在 ServiceFactory，后续 Case 09 再演进到 Hilt 注入。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+先只完成一个 GET /posts/{id} 请求：Retrofit API 返回 DTO，Repository 转换为领域模型，ViewModel 暴露 Loading/Success/Error。Fragment 只观察状态，不直接拼 URL 或解析 JSON。
+
+### Complete
+在 Minimum 上补齐连接/读取超时、HTTP 状态映射、非法响应处理、取消传播、日志脱敏和 MockWebServer 回归测试。不要将演示公网 API 当作稳定测试依赖。
+
+### Wrong → Fixed：把所有异常都当作网络错误
+**触发：** 服务端返回 404/500，或 JSON 格式错误。**错误：** 所有异常都映射为 Network，页面无法区分断网、资源不存在和服务端故障。**根因：** Repository 丢失了 HTTP/解析错误语义。**修复：** 先保留 CancellationException，再分别映射 IOException、HttpException 与解析异常；只向 UI 暴露稳定错误类型。**防回归：** 使用 MockWebServer 分别返回 200、404、500、非法 JSON，并断言错误类别及请求路径。
+
+### 测试与实验
+入口：Sample Lab「05 Network」。自动化测试：PostsRepositoryTest，JVM 测试 + MockWebServer；执行 gradle :app:testDebugUnitTest。手工检查断网、快速离开页面与日志脱敏。重置：重新进入页面并再次 Load。当前测试不证明真实公网 API SLA 或生产认证刷新流程。
