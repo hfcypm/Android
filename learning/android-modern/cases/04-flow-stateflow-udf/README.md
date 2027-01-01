@@ -1,52 +1,221 @@
 > Android Modern · 案例 04 · 基础
 >
-> **内容状态：Guide（讲义已整理）**。是否已实现、运行和测试，请以本案例的实操记录为准。
+> **内容状态：Guide（详细讲义）**。本课是 UI 状态架构核心课程，按页面数据流逐步实现。
 
 # 案例 04：Flow、StateFlow 与 UDF
 
-### 1. 要解决的问题
-多个 LiveData/回调互相改状态，页面容易不一致。
+## 0. 本课目标
 
-### 2. 核心心智模型
-Flow 是异步流；StateFlow 有当前值；UDF 是状态向下、事件向上。
+理解现代 Android UI 的核心闭环：**UI 发送用户意图，ViewModel 处理意图并产生新的 UiState，UI 观察状态并渲染。** 这就是单向数据流（Unidirectional Data Flow，UDF）。
 
-### 3. 分步实施
-1. 定义不可变 UiState
-2. Repository 暴露 Flow
-3. ViewModel map/combine/stateIn
-4. UI 生命周期收集
-5. 事件回传 ViewModel。
+完成后能够：
+- 区分 Flow、StateFlow、SharedFlow。
+- 用不可变 UiState 描述页面，而不是散落多个互相矛盾的 Boolean。
+- 区分 User Action、UiState 与一次性 Effect。
+- 用 stateIn 将冷流转换为页面状态。
+- 使用 repeatOnLifecycle 安全收集状态。
+- 测试状态转移、快速输入和取消行为。
 
-### 4. 核心代码
-```kotlin
-data class SearchState(val items: List<Product> = emptyList())
-val state = repo.observe().map(::SearchState)
- .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchState())
-```
+## 1. 为什么需要 UiState
 
-**代码理解：** 谁创建和持有关键对象？它在哪个线程/协程执行？生命周期结束、请求取消或发生异常时会怎样？
+传统页面可能同时维护 isLoading、hasError、isEmpty、items、errorText。多个 Boolean 可能出现不合理组合：加载中同时显示错误、空态与列表同时出现。UiState 的目标是把页面当前可见事实集中表达，减少非法组合。
 
-### 5. 独立练习
-实现 300ms 防抖搜索，旧请求不能覆盖新结果。
+简单组合模型：
 
-### 6. 运行与测试验证
-验证初始、加载、成功、错误及快速输入。
+~~~kotlin
+data class ProductListUiState(
+    val query: String = "",
+    val items: List<Product> = emptyList(),
+    val isLoading: Boolean = false,
+    val message: String? = null
+)
+~~~
 
-### 7. 常见错误
-StateFlow 会重放当前值；一次性事件不要误当状态。
+互斥状态可用 sealed interface：
 
-### 8. 验收清单
-- [ ] 能用自己的话解释本课解决的问题和核心概念。
-- [ ] 能从空白文件按步骤完成最小实现。
-- [ ] 能处理至少一个失败、取消、重建或边界场景。
-- [ ] 有自动化测试或可重复的运行验证记录。
-- [ ] 能说明如何在现有 Java/XML 工程中渐进引入。
+~~~kotlin
+sealed interface LoadState {
+    data object Loading : LoadState
+    data class Success(val items: List<Product>) : LoadState
+    data class Error(val message: String) : LoadState
+}
+~~~
 
-### 9. 小测验
-StateFlow 和普通 Flow 的关键区别？
+选择原则：
+- 页面需要同时显示 query、筛选、列表和加载标记时，组合式 data class 更方便。
+- 状态严格互斥且每种状态携带不同数据时，sealed 类型表达更清楚。
+- 复杂页面可以将页面整体 UiState 与局部子状态组合；不要为了“纯粹”制造几十层嵌套类型。
 
----
+## 2. UDF 的完整闭环
 
----
+~~~mermaid
+flowchart TD
+  A["用户点击 / 输入：Action"] --> B["UI 调用 ViewModel 方法"]
+  B --> C["ViewModel 处理业务意图"]
+  C --> D["Repository / UseCase"]
+  D --> E["新的 UiState"]
+  E --> F["UI 收集状态"]
+  F --> G["重新渲染页面"]
+  G --> A
+~~~
+
+State 向下流动，事件向上流动。UI 不直接修改 ViewModel 内部变量；ViewModel 不直接操作 TextView。Repository 不应该知道 Android View。
+
+## 3. Flow、StateFlow、SharedFlow 的区别
+
+| 类型 | 特征 | 常见用途 |
+|---|---|---|
+| Flow | 通常是冷流；收集时执行上游 | Repository 查询、数据转换 |
+| StateFlow | 热流，始终有当前值，新订阅者立即拿到最新值 | 当前页面 UiState |
+| SharedFlow | 热流，可配置 replay/buffer | 多订阅者广播或特定事件流 |
+
+不要把三者当成可互换类型。StateFlow 要求初始值，适合表达“现在页面是什么状态”；Flow 适合表达“订阅后持续产生的数据”。
+
+## 4. Repository 暴露 Flow，ViewModel 生成 UiState
+
+~~~kotlin
+data class ProductListUiState(
+    val query: String = "",
+    val items: List<Product> = emptyList(),
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
+)
+
+class ProductListViewModel(
+    private val repository: ProductRepository
+) : ViewModel() {
+
+    private val query = MutableStateFlow("")
+    private val retryVersion = MutableStateFlow(0)
+
+    private val searchInput = combine(query, retryVersion) { q, version -> q to version }
+
+    val uiState: StateFlow<ProductListUiState> =
+        searchInput
+            .debounce(300)
+            .distinctUntilChanged()
+            .flatMapLatest { (keyword, _) ->
+                flow {
+                    emit(ProductListUiState(query = keyword, isLoading = true))
+                    val items = repository.search(keyword)
+                    emit(ProductListUiState(query = keyword, items = items))
+                }.catch { error ->
+                    if (error is CancellationException) throw error
+                    emit(ProductListUiState(query = keyword, errorMessage = "搜索失败，请重试"))
+                }
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = ProductListUiState()
+            )
+
+    fun onQueryChanged(value: String) {
+        query.value = value
+    }
+
+    fun onRetry() {
+        retryVersion.update { it + 1 }
+    }
+}
+~~~
+
+代码理解：
+- debounce 合并快速输入。
+- distinctUntilChanged 忽略连续相同值。
+- flatMapLatest 在新查询到来时取消旧查询流，防止旧结果覆盖新结果。
+- catch 把可恢复失败映射为 UI 可展示状态；取消异常必须继续传播。
+- stateIn 将上游 Flow 转为有当前值的 StateFlow。
+- retryVersion 让相同 query 也能触发新请求；单纯给 StateFlow 赋相同值不会发出新值。
+
+真实项目通常还要保留上一批 items，避免加载时列表闪空；这属于产品交互决策，不是 Flow 自动决定的。
+
+## 5. 为什么使用 WhileSubscribed(5_000)
+
+stateIn 需要定义上游何时启动和停止。WhileSubscribed(5_000) 表示最后一个订阅者离开后，等待 5 秒再停止上游；短暂的配置变化/页面重建期间可能复用上游，避免立即断开重连。
+
+它不是万能默认值：
+- 对昂贵、只需可见时运行的数据流很合适。
+- 若状态必须持续监控，需评估更长生命周期的 scope。
+- 若上游应一直运行，使用 Eagerly 需谨慎，避免不必要的资源消耗。
+
+## 6. UI 收集状态
+
+Fragment：
+
+~~~kotlin
+viewLifecycleOwner.lifecycleScope.launch {
+    viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        viewModel.uiState.collect { state ->
+            binding.progress.isVisible = state.isLoading
+            binding.empty.isVisible =
+                !state.isLoading && state.errorMessage == null && state.items.isEmpty()
+            binding.error.isVisible = state.errorMessage != null
+            adapter.submitList(state.items)
+        }
+    }
+}
+~~~
+
+Compose：
+
+~~~kotlin
+@Composable
+fun ProductRoute(viewModel: ProductListViewModel) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ProductScreen(
+        state = state,
+        onQueryChanged = viewModel::onQueryChanged,
+        onRetry = viewModel::onRetry
+    )
+}
+~~~
+
+repeatOnLifecycle 在生命周期低于 STARTED 时取消收集块，重新达到 STARTED 时再次启动。不要用普通 launch { flow.collect {} } 长期更新已经不可见的 View。
+
+## 7. Action、State 与 Effect 的边界
+
+- **Action**：用户做了什么，例如 onQueryChanged("phone")、onRetry()。
+- **UiState**：页面当前应该展示什么，例如 Loading、列表、错误提示。
+- **Effect**：一次性副作用意图，例如打开外部链接、显示 Snackbar、导航。
+
+优先把可重放、可恢复的页面事实建模为 State。一次性 Effect 的实现方式需结合导航/生命周期设计，避免旋转后重复导航，也避免事件在无订阅者时丢失。不要把“事件一定只消费一次”当成 SharedFlow 默认保证；replay=0 的 SharedFlow 在无人订阅时可能丢失事件。
+
+## 8. 常见错误
+
+- ViewModel 暴露 MutableStateFlow，让 UI 可随意写入；应暴露 asStateFlow()。
+- UiState 使用多个互相矛盾的 Boolean。
+- flatMapLatest 之外继续允许旧请求覆盖新结果。
+- 把所有异常一律吞掉，连取消异常也转成错误。
+- stateIn 没有合理初始值或生命周期策略。
+- 用 SharedFlow 当作可靠持久事件队列。
+- UI 直接调用 Repository，绕开 ViewModel。
+- Composable/Fragment 直接修改业务数据对象。
+
+## 9. 测试策略
+
+- 测试 ViewModel：输入 query 后产生 Loading、Success。
+- 快速输入 c、ca、cat：验证旧搜索取消，最终只显示最新结果。
+- Fake Repository：覆盖空列表、网络失败、重试。
+- 测试 StateFlow 时注意收集器和虚拟时间；使用 Turbine（若项目已引入）可简化断言。
+- UI 测试：确认 Loading/Empty/Error/Success 展示互斥且点击回调正确。
+
+## 10. Java / LiveData 迁移路线
+
+先把多个 LiveData 合并为一个 ProductListUiState，保留 Java/XML UI；然后 ViewModel 暴露 LiveData 或 StateFlow；最后逐步替换数据流。UDF 不依赖 Compose，传统 View 一样可以采用。
+
+## 11. 验收与练习
+
+- [ ] 能画出 Action → ViewModel → Repository → UiState → UI 的闭环。
+- [ ] 能解释 Flow 与 StateFlow 的冷/热差异。
+- [ ] UI 只能读取对外不可变状态。
+- [ ] 能正确处理 Loading、Empty、Success、Error、Retry。
+- [ ] 能解释 flatMapLatest 如何避免过期查询结果。
+- [ ] 能使用生命周期感知收集。
+- [ ] 有成功、失败、快速输入和重试测试。
+
+练习：给商品列表增加分类筛选、排序和收藏状态。要求 UiState 是不可变快照；点击收藏作为 Action；页面重新收集时能显示最新状态。
+
+思考：为什么 UDF 不是“所有数据都只能有一个 StateFlow”？在多模块页面中如何划分状态所有权？
 
 [上一案例](../03-coroutines-structured-concurrency/README.md) · [下一案例](../05-retrofit-okhttp-repository/README.md)
