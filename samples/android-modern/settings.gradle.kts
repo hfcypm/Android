@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "AndroidModernLearningLab"
-include(":app")
+include(":app", ":shared-kmp")
