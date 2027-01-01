@@ -3,6 +3,7 @@
  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Case 22 · Photo Picker" android:textSize="18sp" android:textStyle="bold" />
  <Button android:id="@+id/pickSingleButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Pick one image" />
  <Button android:id="@+id/pickMultipleButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Pick up to five images" />
+ <Button android:id="@+id/readStreamButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:enabled="false" android:text="Read selected image stream" />
  <Button android:id="@+id/clearSelectionButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Clear selection" />
  <TextView android:id="@+id/selectionText" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="16dp" android:text="No images selected." />
 </LinearLayout>
