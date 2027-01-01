@@ -11,9 +11,9 @@ class CatalogRepository(
         if (dao.countProducts() == 0) {
             dao.upsertProducts(
                 listOf(
-                    ProductEntity("p-1", "Mechanical Keyboard"),
-                    ProductEntity("p-2", "Android Tablet"),
-                    ProductEntity("p-3", "USB-C Dock")
+                    ProductEntity("p-1", "Mechanical Keyboard", category = "accessories"),
+                    ProductEntity("p-2", "Android Tablet", category = "devices"),
+                    ProductEntity("p-3", "USB-C Dock", category = "accessories")
                 )
             )
         }
