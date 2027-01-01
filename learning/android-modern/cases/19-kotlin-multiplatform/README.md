@@ -110,3 +110,18 @@ class CouponRuleTest {
 案例 Sample 位于 `samples/android-modern/shared-kmp`。commonMain 只包含纯 Kotlin 的 GreetingService；Android app 通过 project dependency 调用它，同时模块配置了 iosArm64 和 iosSimulatorArm64 target。
 
 本示例刻意只共享业务逻辑，不共享 Android View、Activity、Context 或 iOS UI。Android 单元测试验证共享逻辑的输入归一化。iOS target 已配置，但当前 CI 不执行 Apple 平台编译；需要 macOS/Xcode 环境再验证 Native framework 构建。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+把纯 Kotlin 业务规则放在 commonMain，通过接口注入平台能力；commonTest 使用 Fake 实现验证边界规则。
+
+### Complete
+补齐 Android target 测试、iOS target 编译、平台依赖审查和 source set 边界。commonMain 不得依赖 Android/iOS UI 或平台 SDK；共享比例不是质量指标。
+
+### Wrong → Fixed：在 commonMain 引入 Android API
+**触发：** 共享业务模块直接 import android.* 或依赖 Context。**错误：** commonMain 无法在 iOS target 编译，跨平台边界失效。**根因：** 把 KMP 当作把 Android 模块改名，而非多平台 source set 设计。**修复：** 将平台能力抽象为接口或必要时 expect/actual，由 androidMain/iosMain 分别实现。**防回归：** commonTest 验证共享规则；分别构建 Android 与 iOS target。当前 Linux CI 未执行 Apple framework 构建，必须保留 macOS/Xcode 验证缺口说明。
+
+### 测试与实验
+入口：shared-kmp 模块。自动化：执行 gradle :shared-kmp:allTests（以项目实际任务为准）及 Android app 单元测试；iOS Native framework 需要 macOS/Xcode，不能由当前 Linux CI 通过来推断。手工检查 commonMain 依赖边界。重置：独立运行 shared module tests。
