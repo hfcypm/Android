@@ -2,6 +2,7 @@
 
 - [统一交付与验收标准](case-standard.md)：定义每个 Case 的基础实现、完整实现、Wrong → Fixed、测试分级和独立入口要求。
 - [22 Case 标准化差距审计](case-standardization-audit.md)：记录当前自动化/手工验证边界和分批改进顺序。
+- [22 案例技术深度讲解与代码审查手册](technical-deep-dive.md)：逐案例解释源码调用链、关键概念、错误模式和生产边界。
 
 本目录对应的课程文档位于 `learning/android-modern/cases/`；可运行代码位于仓库根目录 `samples/android-modern/`。两者分开维护：课程负责解释原理，Sample 负责提供可启动、可调试、可测试的最小实现。
 
@@ -15,22 +16,22 @@
 | 04 | Case 04 搜索框 | Action → query StateFlow → flatMapLatest → Repository → sealed UiState → lifecycle-aware UI | 成功、失败、最新查询覆盖与旧查询取消测试 |
 | 05 | Case 05 Network 按钮 | Retrofit API、OkHttpClient、DTO→Domain、Repository、ViewModel UiState | MockWebServer 成功响应与 HTTP 500 测试 |
 | 06 | Case 06 Room 按钮 | Entity、DAO、RoomDatabase、Repository、Flow、1→2 Migration | Robolectric DAO/Flow 测试与旧库迁移数据保留测试 |
-| 07 | Case 07 DataStore 按钮 | Preferences DataStore、Repository、Flow、ViewModel 状态 | 默认值与偏好写入测试 |
+| 07 | Case 07 DataStore 按钮 | Preferences DataStore、Repository、Flow、ViewModel 状态、Reset | 默认值/偏好写入测试；页面提供 Reset preference |
 | 08 | Case 08 Navigation 按钮 | NavHost、导航图、稳定 ID 参数、Deep Link 输入校验与返回栈 | RouteParser 参数白名单单元测试 |
 | 09 | Case 09 Hilt 按钮 | Hilt Application、Activity/Fragment EntryPoint、SingletonComponent Module、HiltViewModel | Fake Repository ViewModel 测试 |
 | 10 | Case 10 Paging 按钮 | PagingSource、Pager、PagingDataAdapter、cachedIn、DiffUtil | paging-testing 滚动快照覆盖分页尾部 |
-| 11 | Case 11 Work 按钮 | CoroutineWorker、WorkManager、唯一任务、LiveData 状态观察 | TestListenableWorker 输入/输出测试 |
+| 11 | Case 11 Work 按钮 | CoroutineWorker、WorkManager、唯一任务、LiveData 状态观察 | TestListenableWorker 成功、缺参 Failure、Retry 测试 |
 | 12 | Case 12 Compose 按钮 | ComponentActivity、Material 3、LazyColumn、稳定 key | Compose UI 测试滚动到最后一项 |
 | 13 | Case 13 Compose Nav 按钮 | rememberSaveable、LaunchedEffect、Snackbar、Navigation Compose | 状态保留与导航返回 UI 测试 |
 | 14 | Case 14 Interop 按钮 | XML + ComposeView + AndroidView + ViewCompositionStrategy | 设备手工互操作验收 |
 | 15 | Case 15 Testing 按钮 | Fake Repository、ViewModel 状态边界、可替换依赖 | 成功/失败单元测试 |
 | 16 | Case 16 R8 按钮 | Release minify、shrinkResources、Gson keep rules、mapping | assembleRelease + mapping 检查 |
-| 17 | Case 17 Adaptive 按钮 | Compose BoxWithConstraints、紧凑/展开列表详情布局 | 不同窗口宽度手工/截图验收 |
-| 18 | Case 18 Offline 按钮 | Room 单一数据源、远程快照写入、本地 Flow 展示 | Robolectric 离线目录刷新测试 |
-| 19 | Case 19 KMP 按钮 | commonMain 纯 Kotlin 逻辑、Android 消费、iOS target | Android JVM 单元测试验证共享逻辑 |
+| 17 | Case 17 Adaptive 按钮 | Compose BoxWithConstraints、rememberSaveable 稳定 ID、紧凑列表/详情与宽屏双栏 | 当前以构建验证为主；窗口 resize/旋转仍需设备验收 |
+| 18 | Case 18 Offline 按钮 | 独立 Room 数据库、事务式快照替换、缓存错误状态、Reset | Robolectric 验证快照替换、fetch 失败保留缓存、Reset |
+| 19 | Case 19 KMP 按钮 | commonMain/commonTest、Android 消费、iOS static Framework targets | 新增 commonTest；macOS CI 运行 iOS Simulator test/link |
 | 20 | Case 20 Insets 按钮 | enableEdgeToEdge、safeDrawing insets、BackHandler | 设备手工边到边与返回验收 |
-| 21 | Case 21 Passkeys 按钮 | Credential Manager、服务器 request JSON、认证响应回传边界 | request 输入校验单元测试 |
-| 22 | Case 22 Picker 按钮 | PickVisualMedia / PickMultipleVisualMedia、无存储权限 | 设备手工选择与取消验收 |
+| 21 | Case 21 Passkeys 按钮 | Credential Manager、JSON object / string challenge / rpId 输入校验、认证响应回传边界 | 单元测试覆盖空值、非法 JSON、非对象和缺失字段；不代表服务器验签 |
+| 22 | Case 22 Picker 按钮 | PickVisualMedia / PickMultipleVisualMedia、content URI + image MIME 校验、清除选择、无广泛权限 | Robolectric validator 测试；真实 Provider 授权仍需设备验收 |
 
 本课程 22 个 Case 均已补充统一的 Minimum / Complete / Wrong → Fixed 教学章节，并在对应章节说明自动化测试、手工验收、重置方式与已知限制。文档结构补齐不代表所有自动化/设备/外部平台缺口已经消失；请以标准化差距审计和 CI 实际执行结果为准，不将源码编译写成 UI 测试通过。
 
@@ -123,7 +124,7 @@ gradle :app:assembleDebug :app:assembleRelease
 gradle :app:lintDebug :app:lintRelease
 ```
 
-CI 编译 Android UI tests，但当前不启动模拟器执行 connectedAndroidTest。CI 成功可证明 Debug/Release 构建、JVM 单元测试、Android UI 测试源码编译和 Lint 通过；仍不等于真实设备行为已完成手工验收。
+本分支更新后的 CI 计划通过 Android Emulator 执行 `connectedDebugAndroidTest`，并在 macOS job 执行 KMP iOS Simulator tests 与 framework link。必须以本次 PR head 对应的最新 Actions 结果为准；在工作流完成前，不得把 UI/KMP 测试标记为已通过。即使自动化通过，也不等于完整真机矩阵、真实 Passkey RP 服务端或生产同步链路已验收。
 
 ## 扩展新案例的约定
 
