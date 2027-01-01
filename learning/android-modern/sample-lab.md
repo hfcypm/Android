@@ -24,7 +24,10 @@
 | 16 | Case 16 R8 按钮 | Release minify、shrinkResources、Gson keep rules、mapping | assembleRelease + mapping 检查 |
 | 17 | Case 17 Adaptive 按钮 | Compose BoxWithConstraints、紧凑/展开列表详情布局 | 不同窗口宽度手工/截图验收 |
 | 18 | Case 18 Offline 按钮 | Room 单一数据源、远程快照写入、本地 Flow 展示 | Robolectric 离线目录刷新测试 |
-| 19–22 | 暂无可运行实现 | 按实施路线逐案扩展 | 暂不标记 Implemented/Verified |
+| 19 | Case 19 KMP 按钮 | commonMain 纯 Kotlin 逻辑、Android 消费、iOS target | Android JVM 单元测试验证共享逻辑 |
+| 20 | Case 20 Insets 按钮 | enableEdgeToEdge、safeDrawing insets、BackHandler | 设备手工边到边与返回验收 |
+| 21 | Case 21 Passkeys 按钮 | Credential Manager、服务器 request JSON、认证响应回传边界 | request 输入校验单元测试 |
+| 22 | Case 22 Picker 按钮 | PickVisualMedia / PickMultipleVisualMedia、无存储权限 | 设备手工选择与取消验收 |
 
 案例 01–04 的代码是第一批可运行实现；只有 CI 的 Sample Lab job 成功后，才将该批代码记为 Verified。旋转、进程恢复等设备行为仍需按本页的手工矩阵验证。
 
@@ -48,7 +51,7 @@ samples/android-modern/
         └── test/
 ```
 
-这是一个用于案例 01–18 的 View、Compose 与数据能力教学宿主，案例按独立 Fragment/状态对象隔离。案例 04 是可输入查询的 StateFlow 搜索演示；案例 05 接入 Retrofit/OkHttp 网络请求；案例 06 以 Room 作为本地商品数据源，并验证 1→2 数据库迁移；案例 07 通过 Preferences DataStore 保存主题偏好；案例 08 使用 Navigation Component 组织列表/详情目的地；案例 09 用 Hilt 管理网络 API、Repository 和 ViewModel 依赖；案例 10 使用 Paging 3 从确定性 Fake PagingSource 加载列表；案例 11 使用 WorkManager 调度唯一后台同步任务；案例 12–13 展示 Compose UI、状态与导航；案例 14 展示 View/Compose 渐进互操作；案例 15–18 补齐测试、Release、Adaptive UI 和离线优先综合场景。后续案例若引入独立 Gradle 插件、Compose 编译配置、Room schema 或特殊 manifest 能力，再拆成独立 module 或独立 sample；不要为模块数量而拆模块。
+这是一个用于案例 01–22 的 View、Compose、数据与平台能力教学宿主，案例按独立 Fragment/状态对象隔离。案例 04 是可输入查询的 StateFlow 搜索演示；案例 05 接入 Retrofit/OkHttp 网络请求；案例 06 以 Room 作为本地商品数据源，并验证 1→2 数据库迁移；案例 07 通过 Preferences DataStore 保存主题偏好；案例 08 使用 Navigation Component 组织列表/详情目的地；案例 09 用 Hilt 管理网络 API、Repository 和 ViewModel 依赖；案例 10 使用 Paging 3 从确定性 Fake PagingSource 加载列表；案例 11 使用 WorkManager 调度唯一后台同步任务；案例 12–13 展示 Compose UI、状态与导航；案例 14 展示 View/Compose 渐进互操作；案例 15–18 补齐测试、Release、Adaptive UI 和离线优先综合场景；案例 19–22 覆盖 KMP、Edge-to-edge、Passkeys 与 Photo Picker。后续案例若引入独立 Gradle 插件、Compose 编译配置、Room schema 或特殊 manifest 能力，再拆成独立 module 或独立 sample；不要为模块数量而拆模块。
 
 ## 环境基线
 
@@ -98,6 +101,10 @@ gradle :app:testDebugUnitTest
 | 16 | 执行 assembleRelease | Release 变体完成 R8 压缩，生成 mapping.txt |
 | 17 | 在手机与平板/模拟器不同宽度运行 | 窄屏使用紧凑布局，宽屏显示列表-详情双栏 |
 | 18 | 点击 Refresh remote catalog，再重新进入页面 | Room 保存数据，UI 始终观察本地数据源；离开后数据仍在 |
+| 19 | 输入 Android developer 并点击 Run shared Kotlin | Android UI 调用 commonMain 的 GreetingService，返回共享逻辑结果 |
+| 20 | 打开页面并点击对话框，再按返回键 | 内容避开安全绘制区域；返回键先关闭对话框 |
+| 21 | 粘贴服务端生成的 WebAuthn request JSON 并继续 | Credential Manager 返回凭据响应或明确错误；响应需交给服务端验证 |
+| 22 | 分别选择一张与多张图片，再取消一次 | 返回 URI 列表；取消不崩溃；无需 READ_MEDIA_IMAGES 权限 |
 
 **重要边界：**普通旋转验证配置变化；开发者选项中的“不要保留活动”可以辅助观察重建；系统进程回收需要通过真实任务恢复场景验证。强制停止应用不等于系统保存状态恢复。SavedStateHandle 不是数据库。
 
@@ -123,7 +130,7 @@ CI 使用同一版本基线执行上述任务。CI 成功证明构建和 JVM 单
 
 ## 已知限制
 
-- 目前实现案例 01–18；19–22 仍是 Guide。Case 04 通过 Fake Repository 演示 Flow/StateFlow/UDF；Case 05 依赖 JSONPlaceholder 公共演示 API，离线时应显示错误状态。
+- Sample Lab 已提供案例 01–22 的示例入口/能力实现；各案例的 CI 与设备验证状态仍需按本页记录，不自动标记为 Verified 或 Completed。Case 04 通过 Fake Repository 演示 Flow/StateFlow/UDF；Case 05 依赖 JSONPlaceholder 公共演示 API，离线时应显示错误状态。
 - 示例为教学用途，不是生产级应用模板；未加入 Hilt、Navigation、网络、数据库、签名配置或发布渠道。
 - Case 03 使用 delay 模拟可取消的异步 Repository，不代表真实网络实现；测试覆盖成功、失败与取消，但不替代真实网络集成测试。
 - Case 04 使用 Fake Repository 展示搜索状态闭环、flatMapLatest 和旧请求取消，后续案例 05–10 会进一步接入真实数据层。
