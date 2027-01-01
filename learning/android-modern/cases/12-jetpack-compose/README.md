@@ -154,3 +154,18 @@ Preview 用于快速设计检查，不代替真机、字体缩放和 UI 自动�
 源码：`samples/android-modern/app/src/main/java/com/example/androidmodernlab/case12/Case12Activity.kt`。
 
 运行时向下滚动列表；自动化 UI 测试使用 testTag 定位 LazyColumn，并滚动到 Compose product 30，验证懒加载列表尾部内容存在。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+构建无状态 ProductCard，输入数据与回调由调用方提供；LazyColumn 使用稳定 product.id 作为 key。
+
+### Complete
+补齐 Loading/Empty/Error/Success 预览、无障碍描述、字体缩放、深色主题与列表交互测试。网络/数据库副作用放在状态所有者或 Effect 中，不放在 Composable 函数体直接执行。
+
+### Wrong → Fixed：在 Composable 函数体直接发请求
+**触发：** 父状态变化导致 Composable 重组。**错误：** 请求可能重复启动，UI 与网络副作用耦合。**根因：** 将可重复执行的 UI 描述误当成只执行一次的生命周期回调。**修复：** 将请求放入 ViewModel，或在确有 UI 生命周期语义时使用带稳定 key 的 Effect。**防回归：** UI 测试验证渲染与点击回调；ViewModel 单测验证请求次数/状态。不要用 Preview 证明请求只执行一次。
+
+### 测试与实验
+入口：Sample Lab「12 Compose」。自动化源码：Case12ComposeTest；CI 若只执行 compileDebugAndroidTestKotlin，只能证明测试源码可编译，不能写成 UI 测试已执行。执行命令按工程 CI 配置；连接模拟器后才可运行 connectedDebugAndroidTest。手工检查滚动到 Product 30、深色主题和大字体。
