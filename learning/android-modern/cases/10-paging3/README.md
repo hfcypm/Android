@@ -150,3 +150,27 @@ Paging 3 支持 RecyclerView 传统 View 项目，不要求迁移 Compose。可�
 练习：实现商品列表 cursor 分页，覆盖游标过期、重复商品、刷新和追加失败。思考：如果用户在翻页过程中后台新增商品，offset 与 cursor 分页分别可能出现什么问题？
 
 [上一案例](../09-dependency-injection-hilt/README.md) · [下一案例](../11-workmanager/README.md)
+
+
+## 12. Sample Lab：Paging 3 分页列表实战
+
+首页点击 `10 Paging`，进入由 Paging 3 驱动的 RecyclerView 列表。数据源是确定性 Fake PagingSource，提供 57 条记录，避免示例依赖真实服务端。
+
+源码阅读顺序：
+1. `DemoProductsPagingSource.kt`：根据 offset 和 loadSize 返回 Page、prevKey、nextKey。
+2. `PagingProductsRepository.kt`：用 Pager + PagingConfig 创建 Flow<PagingData>。
+3. `Case10ViewModel.kt`：通过 cachedIn(viewModelScope) 在 ViewModel 生命周期内缓存分页流。
+4. `PagingProductAdapter.kt`：使用 PagingDataAdapter 和 DiffUtil。
+5. `Case10Fragment.kt`：在 STARTED 生命周期内 collectLatest 并提交分页数据。
+
+### 12.1 运行验收
+
+- 点击 `10 Paging`。
+- 向下滚动列表，观察后续数据按需加载。
+- 滚动到列表末尾，应能看到 Product 57。
+- 切换其他案例再返回，分页流由 ViewModel scope 缓存。
+- 执行 `gradle :app:testDebugUnitTest`，验证测试滚动到分页尾部并取得最后一条数据。
+
+### 12.2 分页边界
+
+本示例 PagingSource 使用 offset 作为 key，而不是假设每一页都使用相同 loadSize；首次刷新可能使用 initialLoadSize，后续 append 使用 pageSize。生产项目应结合后端 page token/offset、总数、刷新键和数据去重规则实现真实分页。
