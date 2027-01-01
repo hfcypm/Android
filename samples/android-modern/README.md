@@ -10,7 +10,7 @@ Open this directory in Android Studio, or run `gradle :app:testDebugUnitTest :ap
 
 ## Implemented sample areas
 
-- Case 01: Fragment View lifecycle and View Binding.
+- Case 01: Kotlin and Java Fragment View lifecycle, View Binding, and RecyclerView ViewHolder Binding.
 - Case 02: ViewModel and SavedStateHandle.
 - Case 03: viewModelScope, cancellation, and structured concurrency.
 - Case 04: query StateFlow, flatMapLatest, Repository, sealed UiState, and lifecycle-aware collection.
