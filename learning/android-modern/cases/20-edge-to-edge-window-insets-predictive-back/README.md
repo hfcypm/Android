@@ -125,3 +125,18 @@ Predictive Back 让用户在完成返回手势前预览返回结果。它是一�
 首页点击 `20 Insets`。Activity 调用 `enableEdgeToEdge()`，Compose 内容使用 `WindowInsets.safeDrawing` 避开系统安全区域；对话框显示时由 BackHandler 优先处理返回操作。
 
 在不同 Android 版本、手势导航/三键导航和横竖屏下手工检查系统栏、内容安全区与返回行为。该示例展示基础边界，不等同于完整的 Predictive Back 进度动画实现。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+启用 edge-to-edge，让背景可延伸到系统栏后方；为实际交互容器应用 systemBars/IME 等 Insets，避免重要内容被遮挡。
+
+### Complete
+补齐手势/三键导航、横竖屏、刘海、IME 弹出收起、Dialog 与返回手势完成/取消矩阵。区分基础 BackHandler 与真正实现 Predictive Back 进度动画。
+
+### Wrong → Fixed：父子容器重复应用 Insets
+**触发：** 根布局与 Toolbar/底部栏都对同一 systemBars Insets 加 padding。**错误：** 内容被重复推离边缘，出现额外空白。**根因：** Insets 所有权和消费边界不明确。**修复：** 指定唯一负责容器，背景与内容使用不同 inset 策略；避免对子树重复应用已处理的 inset。**防回归：** 在手势/三键导航与键盘弹出场景检查顶部、底部和输入区域边界。
+
+### 测试与实验
+入口：Sample Lab「20 Insets」。当前示例 enableEdgeToEdge + safeDrawing + BackHandler，展示基础安全区与返回处理，不代表完整 Predictive Back 进度动画。若无专属自动化测试，标为设备手工矩阵。手工检查不同导航模式、IME、横屏与返回中途取消。
