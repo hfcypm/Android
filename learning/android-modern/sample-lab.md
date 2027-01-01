@@ -96,4 +96,4 @@ CI 使用同一版本基线执行上述任务。CI 成功证明构建和 JVM 单
 - 目前仅实现案例 01–04；05–22 仍是 Guide。Case 04 通过 Fake Repository 演示 Flow/StateFlow/UDF，不连接真实网络。
 - 示例为教学用途，不是生产级应用模板；未加入 Hilt、Navigation、网络、数据库、签名配置或发布渠道。
 - Case 03 使用 delay 模拟可取消的异步 Repository，不代表真实网络实现；测试覆盖成功、失败与取消，但不替代真实网络集成测试。
-- Case 04 使用计数器展示 UDF 状态闭环，后续案例 05–10 会把它扩展为真实数据流。
+- Case 04 使用 Fake Repository 展示搜索状态闭环、flatMapLatest 和旧请求取消，后续案例 05–10 会进一步接入真实数据层。
