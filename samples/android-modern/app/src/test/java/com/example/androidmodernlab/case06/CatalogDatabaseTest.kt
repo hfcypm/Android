@@ -38,7 +38,7 @@ class CatalogDatabaseTest {
     }
 
     @Test
-    fun upsertAndFavoriteUpdateAreObservedAsFlow() = runBlocking {
+    fun upsertAndFavoriteUpdateAreObservedAsFlow() = runBlocking<Unit> {
         dao.upsertProducts(listOf(ProductEntity("p-1", "Keyboard")))
 
         assertEquals(listOf(ProductEntity("p-1", "Keyboard")), dao.observeProducts().first())
@@ -52,7 +52,7 @@ class CatalogDatabaseTest {
     }
 
     @Test
-    fun migration1To2PreservesRowsAndAddsDefaultCategory() = runBlocking {
+    fun migration1To2PreservesRowsAndAddsDefaultCategory() = runBlocking<Unit> {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val databaseName = "catalog-migration-test.db"
         context.deleteDatabase(databaseName)
