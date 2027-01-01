@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Validate Android learning hub structure and standalone case pages."""
+"""Validate Android learning hub structure and Android Modern case-standardization index."""
 from pathlib import Path
+import re
 import sys
+
 ROOT = Path(__file__).resolve().parents[1]
 ANDROID = ROOT / "learning/android-modern"
 SLUGS = ["01-view-binding-fragment-lifecycle","02-viewmodel-savedstatehandle","03-coroutines-structured-concurrency","04-flow-stateflow-udf","05-retrofit-okhttp-repository","06-room-sql-migration","07-datastore-cache","08-navigation-deeplink-backstack","09-dependency-injection-hilt","10-paging3","11-workmanager","12-jetpack-compose","13-compose-state-effects-navigation","14-view-compose-interop","15-android-testing","16-r8-release-baseline-profiles","17-adaptive-large-screens","18-offline-first-catalog-app","19-kotlin-multiplatform","20-edge-to-edge-window-insets-predictive-back","21-credential-manager-passkeys","22-photo-picker-minimal-permissions"]
 errors = []
-required = ["README.md", "mkdocs.yml", "requirements-docs.txt", "docs/learning-roadmap.md", "docs/documentation-standard.md", "docs/technology-matrix.md", "learning/gradle/README.md", "learning/android-modern/README.md", "learning/android-modern/cases/README.md", ".github/workflows/docs-site.yml"]
+required = ["README.md", "mkdocs.yml", "requirements-docs.txt", "docs/learning-roadmap.md", "docs/documentation-standard.md", "docs/technology-matrix.md", "learning/gradle/README.md", "learning/android-modern/README.md", "learning/android-modern/cases/README.md", ".github/workflows/docs-site.yml", "learning/android-modern/case-standard.md", "learning/android-modern/case-standardization-audit.md"]
 for item in required:
-    if not (ROOT / item).is_file(): errors.append(f"Missing required file: {item}")
+    if not (ROOT / item).is_file():
+        errors.append(f"Missing required file: {item}")
+
 index = ANDROID / "cases/README.md"
 index_text = index.read_text(encoding="utf-8") if index.exists() else ""
 for number, slug in enumerate(SLUGS, 1):
@@ -19,8 +23,18 @@ for number, slug in enumerate(SLUGS, 1):
     content = page.read_text(encoding="utf-8")
     if f"案例 {number:02d}：" not in content and f"案例 {number}：" not in content:
         errors.append(f"Case title missing number {number:02d}")
-    if "内容状态：Guide" not in content: errors.append(f"Case {number:02d} missing maturity label")
-    if f"./{slug}/README.md" not in index_text: errors.append(f"Case index missing {slug}")
+    if "内容状态：Guide" not in content:
+        errors.append(f"Case {number:02d} missing maturity label")
+    if f"./{slug}/README.md" not in index_text:
+        errors.append(f"Case index missing {slug}")
+
+audit_path = ANDROID / "case-standardization-audit.md"
+if audit_path.is_file():
+    audit_text = audit_path.read_text(encoding="utf-8")
+    for number in range(1, len(SLUGS) + 1):
+        if not re.search(rf"\|\s*{number:02d}\s+", audit_text):
+            errors.append(f"Standardization audit missing Case {number:02d}")
+
 sample_required = [
     "samples/android-modern/settings.gradle.kts",
     "samples/android-modern/build.gradle.kts",
@@ -65,5 +79,6 @@ for item in sample_required:
         errors.append(f"Missing Android Modern sample/guide file: {item}")
 
 if errors:
-    print("\\n".join("ERROR: " + e for e in errors)); sys.exit(1)
-print(f"Validated documentation hub and {len(SLUGS)} standalone Android Modern cases.")
+    print("\\n".join("ERROR: " + error for error in errors))
+    sys.exit(1)
+print(f"Validated documentation hub, {len(SLUGS)} standalone cases, and case-standardization audit.")
