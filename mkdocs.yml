@@ -108,6 +108,13 @@ nav:
           - "20 · 构建安全与可复现": learning/gradle/lessons/20-build-security-and-reproducibility.md
           - "21 · Gradle Architecture Lab": learning/gradle/lessons/21-architecture-lab.md
       - 案例目录: learning/gradle/cases/README.md
+      - 案例:
+          - "01 · Gradle 核心机制": learning/gradle/cases/01-gradle-core/README.md
+          - "02 · Android 多模块工程": learning/gradle/cases/02-android-multimodule/README.md
+          - "03 · Build Variants 与 Variant API": learning/gradle/cases/03-variants-artifacts/README.md
+          - "04 · 测试、Lint、R8 与 Release": learning/gradle/cases/04-quality-r8-release/README.md
+          - "05 · 自定义插件与 TestKit": learning/gradle/cases/05-plugin-testkit/README.md
+          - "06 · 依赖治理与构建供应链": learning/gradle/cases/06-dependency-governance/README.md
       - Lab: learning/gradle/lab/README.md
   - Android 现代化:
       - 专题首页: learning/android-modern/README.md
@@ -139,4 +146,8 @@ nav:
           - "20 · Edge-to-edge、WindowInsets 与 Predictive Back": learning/android-modern/cases/20-edge-to-edge-window-insets-predictive-back/README.md
           - "21 · Credential Manager 与 Passkeys": learning/android-modern/cases/21-credential-manager-passkeys/README.md
           - "22 · Photo Picker 与最小权限设计": learning/android-modern/cases/22-photo-picker-minimal-permissions/README.md
+      - 兼容讲义索引:
+          - "01–19 旧版讲义索引": learning/android-modern/cases/case-walkthroughs.md
+          - "20–22 进阶讲义索引": learning/android-modern/cases/advanced-cases.md
+          - "案例概要归档": learning/android-modern/cases/casebook.md
       - 综合实战 Lab: learning/android-modern/lab/README.md
