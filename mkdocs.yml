@@ -100,7 +100,7 @@ nav:
       - 技术路线: learning/android-modern/architecture-roadmap.md
       - 学习手册: learning/android-modern/study-guide.md
       - 架构决策: learning/android-modern/architecture-decisions.md
-      - 存量迁移: learning/android-modern/migration-playbook.md
+      - 存量迁移: learning/android-modern/migration-playbook.md\n      - 可运行案例实验室: learning/android-modern/sample-lab.md\n      - 版本兼容矩阵: learning/android-modern/compatibility-matrix.md\n      - 案例实现路线: learning/android-modern/implementation-roadmap.md\n      - 学习进度记录: learning/android-modern/practice-tracker.md
       - 案例目录: learning/android-modern/cases/README.md
       - 案例:
           - "01 · View Binding 与 Fragment 生命周期": learning/android-modern/cases/01-view-binding-fragment-lifecycle/README.md
