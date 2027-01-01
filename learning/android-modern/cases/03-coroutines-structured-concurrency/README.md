@@ -193,3 +193,8 @@ Java 项目仍可先通过 Kotlin facade 暴露 suspend API，或继续使用 Ex
 思考：如果两个 async 子任务中一个失败，默认 coroutineScope 会发生什么？为什么不能不加思考地把它换成 supervisorScope？
 
 [上一案例](../02-viewmodel-savedstatehandle/README.md) · [下一案例](../04-flow-stateflow-udf/README.md)
+
+
+## 可运行 Sample
+
+本课对应的最小可运行实现位于 [Case 03 源码](https://github.com/hfcypm/Android/tree/main/samples/android-modern/app/src/main/java/com/example/androidmodernlab/case03)。请结合[案例实验室说明](../../sample-lab.md)运行和验收；Sample 是教学实现，不替代本课的独立练习。
