@@ -125,6 +125,10 @@ jobs:
 
       - name: Execute Compose UI tests on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # Newer Android Emulator builds reject "-accel off" unless TCG is explicitly enabled.
+          # GitHub-hosted Linux runners may not expose KVM, so allow software CPU emulation.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
