@@ -28,7 +28,7 @@ class Case11Fragment : Fragment() {
             binding.statusText.text = when (info?.state) {
                 WorkInfo.State.ENQUEUED -> "Queued"
                 WorkInfo.State.RUNNING -> "Running"
-                WorkInfo.State.SUCCEEDED -> info.outputData.getString(CatalogSyncWorker.KEY_RESULT) ?: "Succeeded"
+                WorkInfo.State.SUCCEEDED -> info?.outputData?.getString(CatalogSyncWorker.KEY_RESULT) ?: "Succeeded" ?: "Succeeded"
                 WorkInfo.State.FAILED -> "Failed"
                 WorkInfo.State.CANCELLED -> "Cancelled"
                 WorkInfo.State.BLOCKED -> "Blocked"
