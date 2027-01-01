@@ -15,8 +15,7 @@ class Case18Fragment : Fragment() {
  private val binding get() = checkNotNull(_binding)
  private val viewModel: Case18ViewModel by viewModels {
   val database = Case18Database.getInstance(requireContext())
-  val repository = OfflineCatalogRepository(database.productDao())
-  Case18ViewModelFactory(repository, { repository.refresh(database) })
+  Case18ViewModelFactory(OfflineCatalogRepository(database, database.productDao()))
  }
  override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
   _binding = FragmentCase18Binding.inflate(inflater, container, false); return binding.root
