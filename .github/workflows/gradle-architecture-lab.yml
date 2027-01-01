@@ -123,6 +123,17 @@ jobs:
           gradle :app:assembleDebug :app:assembleRelease
           gradle :app:lintDebug :app:lintRelease --stacktrace
 
+      - name: Execute Compose UI tests on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          working-directory: samples/android-modern
+          script: gradle :app:connectedDebugAndroidTest --stacktrace
+
       - name: Upload sample APKs, R8 mapping, and test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -134,3 +145,27 @@ jobs:
             samples/android-modern/app/build/reports/**
             samples/android-modern/app/build/test-results/**
           if-no-files-found: warn
+
+  ios-kmp:
+    name: KMP commonTest and iOS framework
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.13
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Run common tests on iOS Simulator and link framework
+        working-directory: samples/android-modern
+        run: |
+          gradle :shared-kmp:iosSimulatorArm64Test
+          gradle :shared-kmp:linkDebugFrameworkIosSimulatorArm64
