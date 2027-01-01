@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.commit
-import com.example.androidmodernlab.binding.ActivityMainBinding
 import com.example.androidmodernlab.case01.Case01Fragment
 import com.example.androidmodernlab.case02.Case02Fragment
 import com.example.androidmodernlab.case03.Case03Fragment
