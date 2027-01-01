@@ -8,7 +8,8 @@ interface GreetingRepository {
 
 class DemoGreetingRepository : GreetingRepository {
     override suspend fun loadGreeting(): String {
-        delay(300)
-        return "Loaded in a coroutine; cancellation follows the caller."
+        // Simulates a cancellable asynchronous operation without blocking a thread.
+        delay(1_500)
+        return "Loaded by a suspend function in viewModelScope."
     }
 }
