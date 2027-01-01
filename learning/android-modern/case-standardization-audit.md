@@ -1,95 +1,106 @@
-# Android Modern 22 Case 标准化差距审计
+# Android Modern 22 Case 技术深度审查与整改审计
 
-> 初始差距基线：PR #18 前的 main。当前复核分支基于 PR #19 合并后的 main（`719d537f65f63d12c5a643d491de54c59a7c4d7d`）。
+> 基线：PR #20 合并后的 main（本分支起点：`518fd0d1d8f3b91bec10ba64af6e1408bd3d5f79`）。
 >
-> 本表记录的是本轮标准化开始前的证据，不代表已达成统一标准。详细门槛见[统一交付与验收标准](case-standard.md)。
+> 本文件记录源码核对、真实修复、自动化验证和仍需外部条件的边界。不能把文档章节齐全、测试源码存在或 CI 编译成功等同于设备/生产验证通过。
 
-## 总体结论
+## 总结
 
-- 22 个案例均有 Sample 实现或平台演示，且首页存在独立编号入口。
-- 现有课程文档包含不少错误提示、实操和验收内容，但尚未统一成可审计的 Wrong → Fixed 结构；不能认定 22 个案例都满足错误演示要求。
-- JVM/Robolectric 测试覆盖多个案例；Case 12/13 有 instrumented UI 测试源码，但当前 CI 只编译、不启动模拟器执行。
-- Case 01、14、17、20、22 主要依赖手工验收；Case 16 主要依赖 Release 构建与 mapping 检查。
-- “有 Sample”不等于完整实现；Case 18、20、21、08、16、19 等均有文档声明的教学边界。
+本轮将检查重点从“文档结构一致”提升到“讲义—Sample—测试—CI 证据一致”：
 
-## 逐案例基线
+- 新增 [22 案例技术深度讲解与代码审查手册](technical-deep-dive.md)，逐案例解释核心机制、执行链路、错误模式、生产边界和练习。
+- 修复 Case 06/18 数据库持久化隔离：两者可复用 Entity/DAO 类型，但 Case 18 使用独立数据库文件。
+- 修复 Case 18 刷新流程：Room transaction 原子替换完整快照；远程 fetch 失败不会先清空旧缓存；增加 Loading/Success/Error 状态与 Reset。
+- 修复 Case 17：选择状态使用稳定 ID + rememberSaveable；窄屏实现列表/详情切换，宽屏显示双栏。
+- 修复 Case 21：请求输入必须是 JSON object，且 challenge/rpId 为非空字符串；这仍是结构校验，不是 WebAuthn 服务端验签。
+- 修复 Case 22：增加 content URI + image MIME 校验、清除选择入口和 Robolectric 测试。
+- Case 07 增加 DataStore Reset 入口。
+- Case 11 增加确定性 retry/failure 分支及测试。
+- Case 09 测试命名改为准确表达 Fake Repository ViewModel 测试，不冒充 Hilt 图集成测试。
+- Case 19 增加 commonTest 测试与 iOS Framework 声明；CI 增加 macOS iOS Simulator test/framework job。
+- CI 增加 Android Emulator 执行 Compose UI tests，不再只编译 AndroidTest 源码。
 
-| Case | Sample / 入口 | 自动化验证基线 | 设备/外部依赖边界 | 标准化优先事项 |
-|---|---|---|---|---|
-| 01 View Binding | 有；Kotlin/Java 入口 | 未列专属自动化测试 | 旋转、切换、列表复用手工验证 | 补可执行生命周期回归测试；Wrong/Fixed 明确化 |
-| 02 ViewModel / SavedStateHandle | 有 | JVM 单元测试 | 系统进程恢复需手工场景 | 补错误示例与恢复边界测试 |
-| 03 Coroutines | 有 | JVM：成功、失败、取消 | Fake Repository | 补错误取消/吞 CancellationException 示例 |
-| 04 Flow / StateFlow / UDF | 有 | JVM：成功、失败、旧查询取消 | Fake Repository | 补错误收集/竞态示例 |
-| 05 Retrofit / OkHttp | 有 | JVM + MockWebServer | 公共演示 API 非 SLA | 补超时/错误映射错误示例 |
-| 06 Room / Migration | 有 | Robolectric DAO/Flow/Migration | schema 升级路径仍需按生产版本扩展 | 补错误 Migration 示例与回归说明 |
-| 07 DataStore | 有 | JVM 测试 | 持久化状态需重置 | 补错误多实例/阻塞读写示例 |
-| 08 Navigation / Deep Link | 有 | RouteParser 参数校验 | example.com 仅演示，不是已验证 App Link | 补不可信参数错误示例 |
-| 09 Hilt | 有 | Fake Repository / ViewModel 测试 | DI 图由构建验证 | 补作用域/错误绑定示例 |
-| 10 Paging 3 | 有 | paging-testing 快照测试 | 假数据源 | 补重复请求/错误 key 示例 |
-| 11 WorkManager | 有 | TestListenableWorker 测试 | 系统调度时机不由测试保证 | 补重复任务/约束错误示例 |
-| 12 Compose UI | 有 | UI 测试源码存在；CI 仅编译 | 尚未在 CI 模拟器执行 | 增加 connected UI 执行或明确外部验收 |
-| 13 Compose State / Effects | 有 | UI 测试源码存在；CI 仅编译 | 尚未在 CI 模拟器执行 | 增加 connected UI 执行或明确外部验收 |
-| 14 View / Compose 互操作 | 有 | 无专属自动化执行证据 | 设备手工验收 | 补可测互操作行为与 Wrong/Fixed |
-| 15 Android Testing | 有 | JVM 单元测试 | Fake Repository | 补测试反例：共享状态/不稳定测试 |
-| 16 R8 / Release | 有 | Release 构建与 mapping 检查 | 不含签名、Baseline Profile 宏基准 | 补 keep rule 失败/修复验证 |
-| 17 Adaptive UI | 有 | 未列完整自动化覆盖 | 手机/平板/不同窗口宽度手工验收 | 增加窗口尺寸 UI 测试 |
-| 18 Offline First | 有 | Robolectric/Repository 测试 | Fake 远程快照；无生产 outbox/冲突解决 | 补网络失败/缓存覆盖错误示例 |
-| 19 Kotlin Multiplatform | 有 | Android JVM 测试共享逻辑 | Linux CI 不编译 iOS framework | 补 commonMain 边界错误示例；注明 macOS 验证 |
-| 20 Edge-to-edge / Insets | 有 | 无专属自动化执行证据 | 系统栏、导航模式、返回行为手工验收；无完整 Predictive Back 动画 | 补 Insets/返回回归测试 |
-| 21 Credential Manager / Passkeys | 有 | 请求输入校验单元测试 | 需要 RP 服务端与设备凭据提供方 | 补取消/服务端拒绝错误路径；保持服务端验证边界 |
-| 22 Photo Picker | 有 | 无专属自动化执行证据 | 选择/取消/URI 权限需设备验收 | 补 URI 读取与取消测试 |
+## 逐案例审查结果
 
-## 当前 CI 能证明什么
+| Case | 核心审查重点 | 本轮整改/当前证据 | 仍保留的边界 |
+|---|---|---|---|
+| 01 View Binding | Fragment 与 View 生命周期、Binding、ViewHolder 复用 | 文档深度讲解补充执行链路与常见泄漏错误 | 仍需设备/FragmentScenario 生命周期测试 |
+| 02 ViewModel / SavedStateHandle | 配置变化、进程回收、持久化边界 | 文档补充四种恢复场景与最小状态原则 | JVM 测试不模拟完整系统进程回收 |
+| 03 Coroutines | Job 父子关系、取消、异常传播 | 文档补充 scope/dispatcher/取消边界 | 需按业务补更多并发失败测试 |
+| 04 Flow / StateFlow | 冷热流、stateIn、latest、事件重放 | 文档补充状态与一次性事件区别 | UI 事件语义仍需按实际产品场景测试 |
+| 05 Retrofit / OkHttp | DTO/Domain、Converter、HTTP/IO/解析错误 | 明确 Sample 使用 Gson；深度讲解区分错误类型 | Sample 仍未实现完整生产错误模型/认证刷新 |
+| 06 Room / Migration | Schema 版本、事务、历史升级路径 | 讲义明确当前使用 Robolectric 自建 v1 DB 迁移，不是 MigrationTestHelper | 当前示例覆盖 1→2，不等于生产所有历史版本 |
+| 07 DataStore | 单实例、事务、默认值、重置 | 增加 Reset preference 按钮与 Repository reset | 仍需按需补 SharedPreferences migration/Proto 对照 |
+| 08 Navigation | Deep Link 外部输入、back stack、App Links | 深度讲解明确 example.com 仅演示；参数校验不等于域名验证 | Digital Asset Links 真实域名配置未提供 |
+| 09 Hilt | Component、Scope、@Binds/@Provides | 测试命名修正；文档说明 Fake ViewModel test 与 Hilt graph test 不同 | 当前没有独立 Hilt test component / override binding 集成测试 |
+| 10 Paging 3 | key、末页、LoadState、RemoteMediator | 补充 Offset/Cursor/RemoteMediator 讲解 | 当前是 Fake PagingSource，不是生产分页 API |
+| 11 WorkManager | Retry/Failure/取消/唯一任务策略 | Worker 增加可控 Retry 分支；测试覆盖成功、缺参 Failure、Retry | 系统实际调度时机与服务端幂等仍需真实集成 |
+| 12 Compose | 重组、状态提升、key、Modifier、副作用 | 深度讲解补充；CI 增加 emulator connected UI tests | 以新 CI run 实际结果为准，仍非全设备矩阵 |
+| 13 Compose Effects | Effect key、取消、DisposableEffect、SideEffect | 深度讲解补充；CI 增加 emulator connected UI tests | 以新 CI run 实际结果为准，需进一步扩展 Effect key 专项测试 |
+| 14 View/Compose Interop | Composition 与 View 生命周期、factory/update | 深度讲解补充 | 尚无专属自动化生命周期测试；需设备矩阵 |
+| 15 Android Testing | 测试分层、Fake、虚拟时间、隔离 | 深度讲解补充测试层级与术语 | 当前案例仅演示部分测试策略，不代表全项目测试平台 |
+| 16 R8/Release | Keep rules、mapping、性能实测 | 深度讲解补充 Release 与 mapping 还原边界 | 未执行 Macrobenchmark/Baseline Profile 性能测量 |
+| 17 Adaptive UI | 窗口空间、稳定 ID、窄屏导航/宽屏双栏 | 使用 rememberSaveable；增加真正 compact list/detail 状态切换 | 600dp 是教学断点；未做 Window Size Class/折叠设备矩阵 |
+| 18 Offline First | Source of Truth、原子快照、失败保留缓存、重置 | 独立 DB；Room transaction；Refresh Error；Reset；测试覆盖快照、失败保留、清空 | 远程端仍为 Fake；无生产 outbox、账号隔离、幂等服务端与冲突解决 |
+| 19 KMP | commonMain/commonTest、平台 targets、Framework | 新增 commonTest；声明 iOS static Framework；CI 增加 macOS iOS Simulator test/link job | 需新 CI run 实际通过；没有 iOS App UI/发布链路 |
+| 20 Insets/Predictive Back | Insets 消费、IME、安全区域、Back 进度 | 深度讲解明确 BackHandler 关闭 Dialog 不等于完整预测返回动画 | 仍需真机系统导航模式/IME/手势动画验收 |
+| 21 Passkeys | JSON shape、challenge、RP ID、origin、签名验证 | Validator 现在检查 JSON object 与非空 string challenge/rpId；增加非法 JSON/字段缺失测试 | 客户端不验签；无 RP 服务端与真实 Provider 端到端验证 |
+| 22 Photo Picker | Content URI、MIME、取消、最小权限 | 新增 URI/MIME validator、Robolectric tests、Clear selection | 未做所有 Provider 的持久授权、真实流读取和后台上传测试 |
 
-Android Modern Sample Lab job 当前执行：
-- `gradle :app:testDebugUnitTest`：执行 JVM 单元测试。
-- `gradle :app:compileDebugAndroidTestKotlin`：只编译 Android UI 测试源码，不执行测试。
-- `gradle :app:assembleDebug :app:assembleRelease`：构建 Debug/Release。
-- `gradle :app:lintDebug :app:lintRelease`：执行 Lint。
+## 本轮修复的关键代码
 
-因此当前 CI 不能证明 Case 12/13 UI 测试在模拟器通过，也不能替代 Case 14/17/20/22 的设备矩阵、Case 19 的 iOS framework 构建或 Case 21 的真实服务端认证。
+### Case 06 / 18 数据库隔离
+- Case 06：`android-modern-catalog.db`
+- Case 18：`android-modern-case18-offline.db`
+- DAO/Entity 类型复用不等于共享数据库实例/文件。案例实验数据不再互相影响。
 
-## 统一交付复核进度
+### Case 18 刷新一致性
+- 先取远端快照，再开启 Room transaction。
+- 事务内清除旧快照并写入新快照。
+- fetch 失败时不执行清库，旧缓存继续可读。
+- UI 分别观察 Room Flow 与刷新状态。
+- 当前远端 fetch 是 Fake，不能将其描述为真实网络同步。
 
-1. 统一核对 22 个 Case 的文档结构、Sample 入口和实际测试文件。
-2. 对可自动化的行为补充测试；对设备/服务端/Apple 平台依赖明确记录手工或外部验收矩阵。
-3. 运行文档校验、JVM 测试、AndroidTest 源码编译、Debug/Release 构建和 Lint。
-4. 逐项复核 CI 证据与审计表；只对满足门槛的案例标记 Standardized/Verified。
+### Case 17 状态恢复
+- 以稳定商品 ID 保存选择，不持有整个 UI 对象。
+- rememberSaveable 保留选择和紧凑详情显示状态。
+- 窄屏列表/详情切换，宽屏双栏。
+- 600dp 仅为教学断点，不等同完整 Window Size Class。
 
-本轮以一个总 PR 交付，后续如需补设备测试或真实服务端集成，应另行记录具体外部条件与验证证据。
+### Case 21 请求校验
+- JSON 必须为对象。
+- challenge 与 rpId 必须是非空字符串。
+- 不修改服务器原始 request JSON。
+- 该验证不代表服务端 challenge/signature/RP ID/origin 验证。
 
+### Case 22 Picker
+- 只接受 content scheme + image MIME。
+- 取消/null/错误 MIME 不崩溃。
+- UI 提供清除选择。
+- 不申请 READ_MEDIA_IMAGES/READ_EXTERNAL_STORAGE。
 
-## 本轮统一标准化状态
+## CI 验收口径
 
-本分支将 22 个案例统一补充 Minimum / Complete / Wrong → Fixed 教学章节，并扩展文档校验器覆盖全部 22 个案例。Case 01–04 的对应章节已随 PR #19 合并；Case 05–22 在本分支补齐。文档结构齐全不代表所有工程与设备验收缺口已经消失。
+本分支新增/调整的 CI 目标：
 
-| Case | 当前可证明的自动化/外部验证 | 仍需明确保留的边界 |
-|---|---|---|
-| 01 | 无专属自动化生命周期测试；手工矩阵 | 后续可补 Fragment View 生命周期自动化测试 |
-| 02 | QueryViewModelTest 已核对真实测试名 | 单元测试不模拟系统进程死亡/任务恢复 |
-| 03 | Case03ViewModelTest 已核对成功、失败、取消测试 | 未覆盖所有作用域销毁/并发替换场景 |
-| 04 | ProductSearchViewModelTest 已核对成功、失败、latest query 测试 | ViewModel 测试不等于 UI 展示测试 |
-| 05 | PostsRepositoryTest + MockWebServer（按现有课程记录） | 公共演示 API 非 SLA；需核对完整错误矩阵 |
-| 06 | CatalogDatabaseTest / Robolectric 迁移与 DAO 测试 | 当前样例 1→2 不代表所有生产迁移路径 |
-| 07 | DataStore 默认值/写入测试（按现有课程记录） | 不代表多进程一致性 |
-| 08 | ProductRouteParserTest | example.com 未验证 App Links |
-| 09 | Fake Repository ViewModel 测试、Hilt 构建验证 | 构建通过不证明 Scope 设计无泄漏 |
-| 10 | Paging 测试覆盖 Fake 数据分页尾部（按现有课程记录） | 不证明真实 cursor API/RemoteMediator |
-| 11 | CatalogSyncWorkerTest / TestListenableWorker | 不保证系统精确调度时刻或服务端幂等 |
-| 12 | Compose UI 测试源码存在 | 当前 CI 编译 AndroidTest，不代表 connected UI 已执行 |
-| 13 | Compose 状态/导航 UI 测试源码存在 | 当前 CI 编译 AndroidTest，不代表 connected UI 已执行 |
-| 14 | 手工互操作验证 | 缺少专属自动化生命周期执行证据 |
-| 15 | Case15ViewModelTest | Fake 单元测试不等于 UI/E2E |
-| 16 | Release 构建与 mapping 检查 | 未执行 Baseline Profile/Macrobenchmark 性能实测 |
-| 17 | 手工窗口尺寸矩阵 | 仍需覆盖真实分屏/折叠设备 |
-| 18 | Fake 远程快照 + Room 本地数据测试 | 未实现生产 outbox、账号隔离、冲突解决与可靠重试 |
-| 19 | Android 共享逻辑测试 | Linux CI 不编译 iOS framework；需 macOS/Xcode |
-| 20 | 手工 Insets/返回矩阵 | 示例不包含完整 Predictive Back 进度动画 |
-| 21 | 请求输入校验单元测试 | 需要真实 RP 服务端和设备凭据提供方验证 |
-| 22 | URI/选择逻辑与设备手工验收 | provider 授权生命周期需设备验证 |
+1. 文档 validator 检查 22 Case 与深度讲义、关键 Sample/test 文件。
+2. JVM：`gradle :app:testDebugUnitTest`。
+3. Android UI：通过 Android Emulator 执行 `gradle :app:connectedDebugAndroidTest`，不再仅编译 AndroidTest。
+4. Debug/Release：`assembleDebug`、`assembleRelease`。
+5. Lint：`lintDebug`、`lintRelease`。
+6. macOS：执行 KMP `iosSimulatorArm64Test` 与 `linkDebugFrameworkIosSimulatorArm64`。
 
-### 本次统一 PR 的验收口径
+必须以 PR head 对应的最新 GitHub Actions 运行结果为准。工作流仍在运行时不能宣称通过；失败时读取失败 job 日志并修复后再检查。
 
-- 文档校验器必须逐项检查 22 个案例均包含统一教学章节。
-- 不为未执行的 UI 测试、未配置的 iOS 构建、未接入的生产服务端或未完成的设备矩阵添加 Verified 标签。
-- 只有代码、测试、CI 和必要外部验收证据一致时，才更新案例成熟度；当前统一文档补齐不自动等于 22 个案例全部 Standardized。
+## 未宣称已完成的事情
+
+- Case 09 Hilt 依赖图替换绑定集成测试。
+- Case 14 View/Compose 生命周期自动化矩阵。
+- Case 16 Baseline Profile/Macrobenchmark 性能测量。
+- Case 17 Window Size Class 与折叠设备完整矩阵。
+- Case 18 真实 outbox/账号隔离/服务端幂等/冲突解决。
+- Case 20 完整 Predictive Back 进度动画。
+- Case 21 RP 服务端注册/认证闭环。
+- Case 22 URI 长期授权、真实文件流读取和后台上传。
+
+这些属于当前 Sample 明确保留的后续生产化/平台验证边界，不得因 PR 合并或 CI 绿色而自动标记 Verified/Completed。
