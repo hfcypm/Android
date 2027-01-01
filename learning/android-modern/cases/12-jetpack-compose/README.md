@@ -149,8 +149,8 @@ Preview 用于快速设计检查，不代替真机、字体缩放和 UI 自动�
 
 ## 12. Sample Lab：Compose LazyColumn 实战
 
-首页点击 \`12 Compose\`，进入使用 Material 3 和 LazyColumn 的 Compose 页面。数据通过 remember 保存，列表项使用稳定 id 作为 key。
+首页点击 `12 Compose`，进入使用 Material 3 和 LazyColumn 的 Compose 页面。数据通过 remember 保存，列表项使用稳定 id 作为 key。
 
-源码：\`samples/android-modern/app/src/main/java/com/example/androidmodernlab/case12/Case12Activity.kt\`。
+源码：`samples/android-modern/app/src/main/java/com/example/androidmodernlab/case12/Case12Activity.kt`。
 
 运行时向下滚动列表；自动化 UI 测试使用 testTag 定位 LazyColumn，并滚动到 Compose product 30，验证懒加载列表尾部内容存在。
