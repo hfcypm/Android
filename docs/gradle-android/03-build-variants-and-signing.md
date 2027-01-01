@@ -1,49 +1,31 @@
-# 03. 实战篇：BuildTypes、ProductFlavors 与多渠道/多环境打包
+# 03. Build Types、Product Flavors 与签名
 
-> 实际项目中，我们经常需要区分开发/测试/生产环境，同时可能还需要针对不同应用市场（华为、小米、Google Play 等）或不同客户定制版本。本篇通过完整实战案例带你掌握变体（Build Variants）配置。
+> 目标：理解 Android Variant 的组成，设计可控的多环境构建，并安全管理发布签名。
 
----
+## 1. Build Type、Flavor、Variant
 
-## 1. 核心概念：BuildType × ProductFlavor = BuildVariant
+- **Build Type** 描述构建方式，常见为 debug / release。
+- **Product Flavor** 描述产品维度，例如 dev / staging / prod 或不同品牌。
+- **Variant** 是 Build Type 与各 Flavor 维度组合形成的构建变体。
 
-- **BuildType（构建类型）**：决定**怎么构建**（是否可调试、是否开启混淆、签名配置等），默认有 `debug` 和 `release`。
-- **ProductFlavor（产品风味）**：决定**构建什么内容**（不同环境 API 地址、不同渠道号、不同包名后缀等）。
-- **BuildVariant（构建变体）**：两者的笛卡尔积。例如 `dev` + `huawei` + `release` = `devHuaweiRelease`。
+两个 Flavor 维度和两个 Build Type 可能产生多个组合。组合数量会迅速增长，因此要先明确真实发布矩阵，不要为每个可能组合都创建变体。
 
----
-
-## 2. 实战案例 1：多环境（Dev / Staging / Prod）+ 多渠道配置
-
-在 `app/build.gradle.kts` 中配置：
+## 2. Flavor 示例
 
 ```kotlin
 android {
-    // 1. 声明风味维度（顺序决定优先级）
-    flavorDimensions += listOf("env", "channel")
+    flavorDimensions += listOf("environment")
 
     productFlavors {
-        // 环境维度
         create("dev") {
-            dimension = "env"
+            dimension = "environment"
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
-            buildConfigField("String", "BASE_URL", "\"https://dev-api.example.com/\"")
-            resValue("string", "app_name", "MyApp(Dev)")
+            buildConfigField("String", "BASE_URL", "\"https://dev.example.invalid/\"")
         }
         create("prod") {
-            dimension = "env"
-            buildConfigField("String", "BASE_URL", "\"https://api.example.com/\"")
-            resValue("string", "app_name", "MyApp")
-        }
-
-        // 渠道维度
-        create("googlePlay") {
-            dimension = "channel"
-            manifestPlaceholders["CHANNEL_VALUE"] = "google_play"
-        }
-        create("huawei") {
-            dimension = "channel"
-            manifestPlaceholders["CHANNEL_VALUE"] = "huawei"
+            dimension = "environment"
+            buildConfigField("String", "BASE_URL", "\"https://api.example.invalid/\"")
         }
     }
 
@@ -53,107 +35,90 @@ android {
 }
 ```
 
-在 `AndroidManifest.xml` 中接收渠道占位符：
-```xml
-<application android:label="@string/app_name">
-    <meta-data
-        android:name="APP_CHANNEL"
-        android:value="${CHANNEL_VALUE}" />
-</application>
+示例域名使用保留的 `.invalid`，实际项目应替换为自己的环境地址。不要把密钥、私有令牌或密码写入 BuildConfig；APK 中的配置都可以被提取。
+
+## 3. 源码集与资源优先级
+
+常见目录：
+
+```text
+app/src/
+├── main/
+├── dev/
+├── prod/
+├── debug/
+├── release/
+└── test/
 ```
 
----
+变体源码集用于隔离确实不同的代码或资源。不要通过复制整套业务代码来区分环境；优先把环境差异放入配置接口或构建注入点。
 
-## 3. 实战案例 2：安全管理签名配置（不把密码提交到 Git）
+## 4. Build Type 与变体过滤
 
-将签名信息放在 `local.properties`（已在 `.gitignore` 中忽略）或环境变量中：
-
-`local.properties`：
-```properties
-RELEASE_STORE_FILE=keystore/release.jks
-RELEASE_STORE_PASSWORD=your_store_pwd
-RELEASE_KEY_ALIAS=my_key
-RELEASE_KEY_PASSWORD=your_key_pwd
-```
-
-`app/build.gradle.kts` 读取配置：
 ```kotlin
-import java.util.Properties
-
-val localProps = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) {
-        file.inputStream().use { load(it) }
+android {
+    buildTypes {
+        getByName("debug") {
+            applicationIdSuffix = ".debug"
+        }
+        getByName("release") {
+            isDebuggable = false
+        }
     }
 }
+```
 
+大型 Flavor 矩阵应评估是否需要所有组合。现代 AGP 应优先使用 Android Components Variant API 进行变体启用/禁用；不要在新插件中依赖旧的 `applicationVariants` 内部实现。具体 API 见第 15 章。
+
+## 5. 签名密钥管理
+
+发布签名密钥属于高价值凭据。不得把 keystore、密码或私钥提交到 Git。推荐在受控 CI Secret/密钥服务中保存，开发机本地通过未提交的配置文件或环境变量注入。
+
+示意配置：
+
+```kotlin
 android {
     signingConfigs {
         create("release") {
-            storeFile = file(localProps.getProperty("RELEASE_STORE_FILE", "keystore/release.jks"))
-            storePassword = localProps.getProperty("RELEASE_STORE_PASSWORD") ?: System.getenv("RELEASE_STORE_PASSWORD")
-            keyAlias = localProps.getProperty("RELEASE_KEY_ALIAS") ?: System.getenv("RELEASE_KEY_ALIAS")
-            keyPassword = localProps.getProperty("RELEASE_KEY_PASSWORD") ?: System.getenv("RELEASE_KEY_PASSWORD")
-        }
-    }
+            val storePath = providers.gradleProperty("RELEASE_STORE_FILE").orNull
+                ?: System.getenv("RELEASE_STORE_FILE")
+            val storePass = providers.gradleProperty("RELEASE_STORE_PASSWORD").orNull
+                ?: System.getenv("RELEASE_STORE_PASSWORD")
+            val alias = providers.gradleProperty("RELEASE_KEY_ALIAS").orNull
+                ?: System.getenv("RELEASE_KEY_ALIAS")
+            val keyPass = providers.gradleProperty("RELEASE_KEY_PASSWORD").orNull
+                ?: System.getenv("RELEASE_KEY_PASSWORD")
 
-    buildTypes {
-        getByName("release") {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
-        }
-    }
-}
-```
-
----
-
-## 4. 实战案例 3：自动重命名输出的 APK 文件
-
-默认输出的 `app-prod-huawei-release.apk` 不包含版本号和日期，可以通过以下配置自动重命名为 `MyApp_v1.2.0_prodHuawei_release_20261205.apk`：
-
-```kotlin
-import java.text.SimpleDateFormat
-import java.util.Date
-
-android {
-    applicationVariants.all {
-        val variant = this
-        variant.outputs
-            .map { it as com.android.build.gradle.internal.api.BaseVariantOutputImpl }
-            .forEach { output ->
-                val date = SimpleDateFormat("yyyyMMdd").format(Date())
-                val fileName = "MyApp_v${variant.versionName}_${variant.flavorName}_${variant.buildType.name}_$date.apk"
-                output.outputFileName = fileName
-            }
-    }
-}
-```
-
----
-
-## 5. 实战案例 4：按变体隔离源码/资源 + 过滤无用变体
-
-### 5.1 为不同变体放置专属代码与资源
-Gradle 会自动按变体名称合并目录，优先级：**BuildType > ProductFlavor > main**：
-```text
-app/src/
-├── main/           # 所有变体共享的代码与资源
-├── dev/            # 仅 dev 风味生效（可放测试入口页面、Mock 数据）
-├── prod/           # 仅 prod 风味生效
-└── release/        # 仅 release 构建类型生效
-```
-
-### 5.2 过滤不需要的构建变体（减少 AS Sync 与构建耗时）
-例如不需要打 `devHuaweiRelease` 包，可通过 `androidComponents.beforeVariants` 精准禁用：
-```kotlin
-androidComponents {
-    beforeVariants { variantBuilder ->
-        if (variantBuilder.flavorName == "devHuawei" && variantBuilder.buildType == "release") {
-            variantBuilder.enable = false
+            if (!storePath.isNullOrBlank()) storeFile = file(storePath)
+            storePassword = storePass
+            keyAlias = alias
+            keyPassword = keyPass
         }
     }
 }
 ```
+
+真实项目还应验证 Release 构建在缺少签名凭据时明确失败，而不是悄悄使用 Debug 签名。不要在日志中打印 Secret。
+
+## 6. Release 构建与输出命名
+
+避免使用 AGP 内部类修改 APK 输出文件名。若需要自定义产物命名，应优先使用 AGP 提供的公开 Variant / Artifacts API，或在 CI 归档阶段重命名下载副本。构建产物的真实路径和任务名称可能随 AGP 版本变化。
+
+## 7. 常见风险
+
+- Flavor 组合爆炸，导致 Sync、测试和 CI 时间增长。
+- 把服务端密钥放进 BuildConfig 或资源文件。
+- 在脚本中硬编码本地绝对路径。
+- Release 误用 Debug 签名。
+- 仅验证 assemble 成功，却没有安装和冒烟测试。
+- 依赖过时的 Variant API 或 AGP 内部实现。
+
+## 8. 实验与验收
+
+1. 创建 dev / prod 两个 Flavor。
+2. 生成并安装两个 Debug 变体，确认 applicationId 不同。
+3. 检查最终 Manifest 和 BuildConfig。
+4. 验证 Release 缺少签名配置时会按预期失败。
+5. 画出工程实际需要的 Variant 矩阵，并说明每个变体的用途。
+
+**验收标准：** 能解释变体组合，能隔离环境配置，并能证明签名秘密没有进入仓库。
