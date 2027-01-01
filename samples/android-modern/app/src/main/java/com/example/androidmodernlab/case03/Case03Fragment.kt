@@ -9,7 +9,6 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.fragment.app.viewModels
 import com.example.androidmodernlab.databinding.FragmentCase03Binding
 import kotlinx.coroutines.launch
 
