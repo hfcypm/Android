@@ -57,3 +57,14 @@ Android Modern Sample Lab job 当前执行：
 4. **Batch D — 复核与状态更新**：逐 Case 复核文档、源码、测试和 CI 证据；只对满足门槛的案例标记 Standardized/Verified。
 
 每批以 PR 交付，避免把 22 个案例的教学重构、测试改造和 CI 调整混成无法定位的单次大改。
+
+## Batch B 进度（本 PR）
+
+| Case | 已补齐内容 | 仍待完成 |
+|---|---|---|
+| 01 | Minimum/Complete 对照；Binding 生命周期 Wrong → Fixed；明确当前只有手工验收 | 自动化生命周期回归测试（Batch C） |
+| 02 | Minimum/Complete 对照；普通 ViewModel 字段丢失状态 Wrong → Fixed；说明单元测试与真实进程恢复边界 | 真实任务恢复验证与更强恢复测试（Batch C） |
+| 03 | Minimum/Complete 对照；吞掉 CancellationException Wrong → Fixed；关联成功/失败/取消测试 | 扩展重复请求替换和作用域销毁测试（后续复核） |
+| 04 | Minimum/Complete 对照；并发旧请求覆盖新结果 Wrong → Fixed；关联 latest-wins 测试 | 可补 UI 层状态展示测试；当前 ViewModel 测试不等于 UI 测试 |
+
+本批只覆盖 Case 01–04 的教学文档闭环，不把它们标记为 Standardized：Case 01 自动化测试缺口、Case 02 真实恢复边界、各案例更广泛的设备验收仍需后续处理。
