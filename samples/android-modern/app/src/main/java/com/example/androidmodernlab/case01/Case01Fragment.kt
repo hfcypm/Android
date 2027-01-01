@@ -18,6 +18,7 @@ class Case01Fragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
         binding.changeButton.setOnClickListener {
             binding.messageText.text = "The current View has its own Binding instance."
         }
