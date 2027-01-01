@@ -2,6 +2,7 @@
 
 本案例集按从 View Binding 时代到 Compose-first Android 的技术依赖关系排序。每个案例都包含业务问题、原理、核心代码、实操、练习和验收。代码片段展示关键结构，外围依赖和完整工程实现由综合 Lab 分阶段承载。
 
+<a id="case-01"></a>
 ## 案例 01：View Binding 与 Fragment 生命周期
 
 ### 要解决的问题
@@ -37,6 +38,7 @@ override fun onDestroyView() { super.onDestroyView(); _binding = null }
 
 ---
 
+<a id="case-02"></a>
 ## 案例 02：ViewModel 与 SavedStateHandle
 
 ### 要解决的问题
@@ -73,6 +75,7 @@ class SearchViewModel(private val state: SavedStateHandle) : ViewModel() {
 
 ---
 
+<a id="case-03"></a>
 ## 案例 03：Coroutines 与结构化并发
 
 ### 要解决的问题
@@ -110,6 +113,7 @@ suspend fun load(id: String) = coroutineScope {
 
 ---
 
+<a id="case-04"></a>
 ## 案例 04：Flow、StateFlow 与 UDF
 
 ### 要解决的问题
@@ -145,6 +149,7 @@ val results = query.debounce(300).distinctUntilChanged()
 
 ---
 
+<a id="case-05"></a>
 ## 案例 05：Retrofit、OkHttp 与 Repository
 
 ### 要解决的问题
@@ -182,6 +187,7 @@ interface ProductRepository { suspend fun products(): Result<List<Product>> }
 
 ---
 
+<a id="case-06"></a>
 ## 案例 06：Room、SQL 与 Migration
 
 ### 要解决的问题
@@ -220,6 +226,7 @@ interface ProductRepository { suspend fun products(): Result<List<Product>> }
 
 ---
 
+<a id="case-07"></a>
 ## 案例 07：DataStore 与缓存策略
 
 ### 要解决的问题
@@ -256,6 +263,7 @@ suspend fun setTheme(value: String) {
 
 ---
 
+<a id="case-08"></a>
 ## 案例 08：Navigation、深链与返回栈
 
 ### 要解决的问题
@@ -292,6 +300,7 @@ suspend fun setTheme(value: String) {
 
 ---
 
+<a id="case-09"></a>
 ## 案例 09：依赖注入与 Hilt
 
 ### 要解决的问题
@@ -328,6 +337,7 @@ abstract class RepoModule {
 
 ---
 
+<a id="case-10"></a>
 ## 案例 10：Paging 3
 
 ### 要解决的问题
@@ -363,6 +373,7 @@ val products = Pager(PagingConfig(pageSize = 20)) {
 
 ---
 
+<a id="case-11"></a>
 ## 案例 11：WorkManager 与后台任务
 
 ### 要解决的问题
@@ -399,6 +410,7 @@ WorkManager.getInstance(context).enqueueUniqueWork("sync", ExistingWorkPolicy.KE
 
 ---
 
+<a id="case-12"></a>
 ## 案例 12：Compose 声明式 UI
 
 ### 要解决的问题
@@ -436,6 +448,7 @@ WorkManager.getInstance(context).enqueueUniqueWork("sync", ExistingWorkPolicy.KE
 
 ---
 
+<a id="case-13"></a>
 ## 案例 13：Compose 状态提升、Effect 与导航
 
 ### 要解决的问题
@@ -472,6 +485,7 @@ LaunchedEffect 不是通用事件总线；不要每次重组重复触发请求�
 
 ---
 
+<a id="case-14"></a>
 ## 案例 14：View 与 Compose 渐进互操作
 
 ### 要解决的问题
@@ -508,6 +522,7 @@ composeView.setContent { ProductCard(product, onClick) }
 
 ---
 
+<a id="case-15"></a>
 ## 案例 15：单元、Flow 与 UI 测试
 
 ### 要解决的问题
@@ -545,6 +560,7 @@ composeView.setContent { ProductCard(product, onClick) }
 
 ---
 
+<a id="case-16"></a>
 ## 案例 16：R8、Release、Baseline Profiles 与性能
 
 ### 要解决的问题
@@ -582,6 +598,7 @@ release {
 
 ---
 
+<a id="case-17"></a>
 ## 案例 17：大屏、折叠屏与自适应 UI
 
 ### 要解决的问题
@@ -619,6 +636,7 @@ when (widthClass) {
 
 ---
 
+<a id="case-18"></a>
 ## 案例 18：综合项目：离线优先目录 App
 
 ### 要解决的问题
@@ -654,6 +672,7 @@ app/  core:model/ core:network/ core:database/ core:datastore/
 
 ---
 
+<a id="case-19"></a>
 ## 案例 19：Kotlin Multiplatform 跨平台边界
 
 ### 要解决的问题
