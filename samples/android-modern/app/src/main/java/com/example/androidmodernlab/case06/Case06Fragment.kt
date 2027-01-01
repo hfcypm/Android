@@ -28,6 +28,9 @@ class Case06Fragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.seedButton.setOnClickListener { viewModel.seedProducts() }
+        binding.favoriteButton.setOnClickListener {
+            viewModel.products.value.firstOrNull()?.let(viewModel::toggleFavorite)
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.products.collect { products ->
