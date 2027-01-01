@@ -1,6 +1,6 @@
 package com.example.androidmodernlab.case12
 
-import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -17,6 +17,6 @@ class Case12ComposeTest {
     fun lazyListRendersAndScrollsToLastProduct() {
         composeRule.onNodeWithTag("case12-product-list")
             .performScrollToNode(hasText("Compose product 30"))
-        composeRule.onNodeWithText("Compose product 30").assertExists()
+        composeRule.onNodeWithText("Compose product 30").assertIsDisplayed()
     }
 }
