@@ -27,8 +27,16 @@ for number, slug in enumerate(SLUGS, 1):
         errors.append(f"Case {number:02d} missing maturity label")
     if f"./{slug}/README.md" not in index_text:
         errors.append(f"Case index missing {slug}")
-    if number <= 4 and "统一实验交付：基础版、完整实现与 Wrong → Fixed" not in content:
-        errors.append(f"Case {number:02d} missing standardized teaching workflow")
+    # Validate the required teaching content below instead of enforcing one
+    # exact heading string; comprehensive cases may use a descriptive heading.
+    if ("Minimum" not in content and "基础实现" not in content):
+        errors.append(f"Case {number:02d} missing Minimum implementation")
+    if ("Complete" not in content and "完整实现" not in content):
+        errors.append(f"Case {number:02d} missing Complete implementation")
+    if "Wrong" not in content or "Fixed" not in content:
+        errors.append(f"Case {number:02d} missing Wrong → Fixed example")
+    if "测试与实验" not in content:
+        errors.append(f"Case {number:02d} missing test and experiment evidence")
 
 audit_path = ANDROID / "case-standardization-audit.md"
 if audit_path.is_file():
@@ -83,4 +91,4 @@ for item in sample_required:
 if errors:
     print("\n".join("ERROR: " + error for error in errors))
     sys.exit(1)
-print(f"Validated documentation hub, {len(SLUGS)} standalone cases, and standardized teaching workflow for Cases 01–04.")
+print(f"Validated documentation hub, {len(SLUGS)} standalone cases, and standardized teaching workflow for all 22 cases.")

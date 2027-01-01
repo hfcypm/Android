@@ -234,3 +234,18 @@ Room 同时支持 Java 与 Kotlin。旧 Java 项目可以先建立 Entity/DAO/Da
 当前 Sample 从数据库 v1 升级到 v2：旧表只有 id、title、isFavorite；v2 增加 category，迁移 SQL 使用默认值 `general`。迁移测试先用 v1 Room schema 写入旧数据，再使用 v2 Database + MIGRATION_1_2 打开数据库，确认旧记录仍在且新列值符合默认规则。
 
 示例显式注册 Migration，不使用 `fallbackToDestructiveMigration()`。生产项目还应把 schema JSON 纳入版本控制，并为每条仍受支持的升级路径建立迁移测试。
+
+
+## 14. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+创建 Entity、DAO、RoomDatabase；用 Flow 观察本地数据，使用 suspend 写入。通过显式 Migration 将旧 schema 升级到新 schema。
+
+### Complete
+补齐 schema 导出与版本控制、所有受支持升级路径、索引/约束验证、事务边界，以及旧数据迁移后的内容校验。网络请求不得放在数据库事务中。
+
+### Wrong → Fixed：缺少 Migration 时 destructive fallback
+**触发：** 用户安装旧版本数据库，升级后没有可用迁移路径。**错误：** 使用 fallbackToDestructiveMigration() 自动删除并重建数据库，导致用户数据丢失。**根因：** 将迁移缺失当作可忽略的构建问题。**修复：** 为受支持版本提供显式 Migration；只有数据明确可丢弃且产品接受时才考虑 destructive fallback。**防回归：** 用历史 schema 创建旧数据库、插入旧数据、运行迁移并断言数据与新列默认值。
+
+### 测试与实验
+入口：Sample Lab「06 Room」。自动化测试：CatalogDatabaseTest，Robolectric/Room DAO、Flow 与 Migration 测试；执行 gradle :app:testDebugUnitTest。手工检查重新进入页面后数据仍存在。重置：使用案例提供的 Seed 操作；不要把清除应用数据当作迁移测试。测试覆盖当前示例的 1→2 路径，不代表所有生产历史版本均已覆盖。

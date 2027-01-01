@@ -154,3 +154,18 @@ adb shell am start -W -a android.intent.action.VIEW \
 ### 12.2 安全边界
 
 示例 Manifest 声明了可浏览的 HTTPS intent-filter，域名仅为演示用途，未配置 Digital Asset Links，因此不代表已验证的生产 App Links。生产接入必须由自己控制域名并部署 `/.well-known/assetlinks.json`，并在目标页重新校验 ID、登录状态和业务权限。Deep Link 参数不是授权凭据。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+声明列表与详情目的地，只传递稳定的 productId；详情页读取参数后通过解析器校验，再加载对应数据。
+
+### Complete
+补齐冷启动/热启动、登录前后返回栈、未知 ID、重复链接、未登录状态和 App Links 域名验证边界。示例域名仅用于演示，不能声称已验证。
+
+### Wrong → Fixed：把外部 Deep Link 参数当作可信输入
+**触发：** 外部应用发送缺失、超长或包含路径穿越字符的 productId。**错误：** 未校验参数就导航或访问资源。**根因：** 将 URI 匹配误认为身份/业务授权。**修复：** 通过 ProductRouteParser 做格式、长度和白名单校验；详情页仍需检查登录状态、资源存在性与业务权限。**防回归：** 单元测试覆盖合法 ID、空值、超长值和非法字符，并用 adb 验证冷启动链接。
+
+### 测试与实验
+入口：Sample Lab「08 Navigation」。自动化：ProductRouteParserTest，JVM 单元测试；执行 gradle :app:testDebugUnitTest。手工验证列表→详情→返回及 adb Deep Link。重置：返回首页重新进入。URI 命中不证明 Digital Asset Links 已配置或 App Links 已通过域名验证。

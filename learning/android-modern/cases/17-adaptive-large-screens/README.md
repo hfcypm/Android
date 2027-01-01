@@ -119,3 +119,18 @@ API 名称与分类阈值以所用 Material3 Adaptive/WindowSizeClass 版本为�
 ## 12. Sample Lab：自适应大屏布局实战
 
 首页点击 `17 Adaptive`。Compose 页面使用 BoxWithConstraints 判断可用宽度：宽屏展示列表与详情双栏，窄屏展示紧凑单栏。示例用阈值演示布局决策；生产项目应结合 Window Size Classes、窗口尺寸变化和折叠状态做更完整适配。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+根据当前可用窗口宽度选择 Compact 单栏或宽屏列表-详情布局；将 selectedProductId 放在稳定状态所有者中。
+
+### Complete
+补齐窗口连续 resize、分屏、横竖屏、大字体、键盘、Insets 与折叠姿态矩阵；布局变化不得重置选中项。
+
+### Wrong → Fixed：按设备型号判断平板布局
+**触发：** 平板进入分屏或自由窗口后可用宽度变窄。**错误：** 仍强制双栏，导致内容拥挤或溢出。**根因：** 使用设备类别代替当前窗口尺寸。**修复：** 根据 Window Size Class/当前可用窗口空间选择布局，并在布局切换时保留 selectedProductId。**防回归：** 覆盖窄/宽窗口尺寸下的布局选择与状态保留；真机/模拟器分屏仍需手工验收。
+
+### 测试与实验
+入口：Sample Lab「17 Adaptive」。当前示例以 BoxWithConstraints 阈值演示布局；生产 Window Size Class 适配需进一步接入。若没有专属自动化测试，记录为手工矩阵，不声称已自动覆盖。手工拖动窗口宽度并检查详情选择状态、横屏与大字体。

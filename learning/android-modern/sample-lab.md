@@ -32,7 +32,7 @@
 | 21 | Case 21 Passkeys 按钮 | Credential Manager、服务器 request JSON、认证响应回传边界 | request 输入校验单元测试 |
 | 22 | Case 22 Picker 按钮 | PickVisualMedia / PickMultipleVisualMedia、无存储权限 | 设备手工选择与取消验收 |
 
-本工作分支已为案例 01–22 增加对应的 Sample 实现或平台演示。Batch B 当前已为 Case 01–04 增加统一的 Minimum/Complete、Wrong → Fixed、测试证据和独立实验说明；其余案例仍待分批补齐。它们目前属于待 CI 验证的实现候选；只有最终 PR 的构建、测试和必要的设备手工矩阵通过后，才能标记为 Verified。代码存在不等于设备验收完成。
+本课程 22 个 Case 均已补充统一的 Minimum / Complete / Wrong → Fixed 教学章节，并在对应章节说明自动化测试、手工验收、重置方式与已知限制。文档结构补齐不代表所有自动化/设备/外部平台缺口已经消失；请以标准化差距审计和 CI 实际执行结果为准，不将源码编译写成 UI 测试通过。
 
 ## 工程结构
 

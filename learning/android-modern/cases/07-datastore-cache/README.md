@@ -143,3 +143,18 @@ data class CacheMetadata(
 ### 11.2 与 Room 的边界
 
 主题、语言、排序偏好等少量键值设置适合 DataStore；商品列表、收藏记录和复杂查询仍应放在 Room。不要把整个商品 JSON 列表塞进 DataStore，也不要为同一个文件创建多个 DataStore 实例。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+使用单一 DataStore 实例暴露设置 Flow；通过 edit 在异步事务中更新偏好。DataStore 保存轻量设置，不承担商品列表或关系查询。
+
+### Complete
+明确 key 与默认值、数据迁移、读写错误处理、测试隔离和重置方式；避免在 UI 主线程同步等待数据。需要结构化/关联数据时使用 Room。
+
+### Wrong → Fixed：为同一文件创建多个 DataStore 实例
+**触发：** 不同页面或 Repository 各自为同一文件创建 DataStore。**错误：** 可能引发多实例访问冲突或数据一致性问题。**根因：** DataStore 实例生命周期与文件所有权分散。**修复：** 按文件提供单一 DataStore 实例，并通过 Repository 暴露读写 API；不要在每次调用时新建实例。**防回归：** 测试通过同一 Repository 连续更新并重新收集 Flow，确认值一致；另检查工程中实例创建位置。
+
+### 测试与实验
+入口：Sample Lab「07 DataStore」。自动化：执行 gradle :app:testDebugUnitTest；测试应验证默认值、更新后 Flow 值和隔离文件。手工修改设置后重启/重新进入页面检查持久化。重置：使用页面 Reset 操作或测试专用临时文件。测试不等同于多进程一致性验证。

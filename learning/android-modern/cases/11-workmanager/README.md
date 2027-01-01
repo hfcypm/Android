@@ -158,3 +158,18 @@ WorkManager 提供 Java API。旧项目可先把一项可靠后台同步从 Serv
 ### 12.2 适用边界
 
 WorkManager 适合需要可靠调度、可延迟、可约束和可重试的持久后台任务，不是精确闹钟，也不保证立即执行。生产同步应设计幂等、网络约束、退避重试和账号隔离；不要把短暂 UI 请求全部塞进 WorkManager。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+创建 CoroutineWorker，读取必要 inputData，调用 Repository 并返回 success/retry/failure；通过 unique work name 避免重复排队。
+
+### Complete
+补齐网络约束、退避、取消传播、幂等 operationId、账号隔离与 WorkInfo 状态观察。Worker 不持有 Activity/Fragment/View。
+
+### Wrong → Fixed：把所有异常都无限重试
+**触发：** 服务端返回永久业务错误或输入缺失。**错误：** Worker 一直 retry，造成无意义后台执行。**根因：** 未区分瞬时故障与永久错误。**修复：** IOException 等可恢复故障按策略 retry；无效输入/永久业务错误返回 failure；取消继续抛出 CancellationException。**防回归：** TestListenableWorkerBuilder 分别验证成功、缺失输入、可重试异常和永久失败。
+
+### 测试与实验
+入口：Sample Lab「11 Work」。自动化：CatalogSyncWorkerTest，JVM Worker 测试；执行 gradle :app:testDebugUnitTest。手工重复 enqueue，观察 KEEP 和 WorkInfo 状态。重置：取消 unique work 或重新安装测试应用。测试不保证系统在精确时刻执行，也不验证生产服务端幂等。
