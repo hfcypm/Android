@@ -129,10 +129,10 @@ Java Fragment 可通过 ViewBinding/普通 findViewById 获取 ComposeView，再
 
 ## 12. Sample Lab：View 与 Compose 渐进互操作
 
-首页点击 \`14 Interop\`。页面主体仍由 XML 布局承载，使用 ComposeView 嵌入 Compose 内容；Compose 内容通过 AndroidView 创建一个传统 Android Button，点击后更新 XML TextView。
+首页点击 `14 Interop`。页面主体仍由 XML 布局承载，使用 ComposeView 嵌入 Compose 内容；Compose 内容通过 AndroidView 创建一个传统 Android Button，点击后更新 XML TextView。
 
 源码：
-- \`samples/android-modern/app/src/main/java/com/example/androidmodernlab/case14/Case14Activity.kt\`
-- \`samples/android-modern/app/src/main/res/layout/activity_case14_interop.xml\`
+- `samples/android-modern/app/src/main/java/com/example/androidmodernlab/case14/Case14Activity.kt`
+- `samples/android-modern/app/src/main/res/layout/activity_case14_interop.xml`
 
-关键点：ComposeView 使用 \`DisposeOnViewTreeLifecycleDestroyed\`，让 Composition 在 View Tree Lifecycle 结束时释放。实际项目可以按页面或组件逐步迁移，不必一次性重写整个 Activity。
+关键点：ComposeView 使用 `DisposeOnViewTreeLifecycleDestroyed`，让 Composition 在 View Tree Lifecycle 结束时释放。实际项目可以按页面或组件逐步迁移，不必一次性重写整个 Activity。
