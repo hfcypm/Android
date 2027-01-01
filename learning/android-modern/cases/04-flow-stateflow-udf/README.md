@@ -224,3 +224,49 @@ repeatOnLifecycle 在生命周期低于 STARTED 时取消收集块，重新达�
 ## 可运行 Sample
 
 本课对应的最小可运行实现位于 [Case 04 源码](https://github.com/hfcypm/Android/tree/main/samples/android-modern/app/src/main/java/com/example/androidmodernlab/case04)。请结合[案例实验室说明](../../sample-lab.md)运行和验收；Sample 是教学实现，不替代本课的独立练习。
+
+
+## 12. Sample Lab 深入实践：把 UDF 跑起来
+
+本课的 Sample 不再只是静态计数器，而是一个可以输入关键词的搜索页面。入口位于 `Case04Fragment`，状态逻辑位于 `ProductSearchViewModel`，数据访问由 `ProductSearchRepository` 抽象。
+
+### 12.1 一次输入如何流动
+
+1. 用户在 EditText 输入文字。
+2. Fragment 通过 `doAfterTextChanged` 把字符串作为 Action 交给 `onQueryChanged()`。
+3. ViewModel 更新私有的 `MutableStateFlow<String>`。
+4. `distinctUntilChanged()` 忽略连续相同的查询。
+5. `flatMapLatest` 启动新查询，并取消仍在执行的旧查询。
+6. Repository 返回数据；ViewModel 将结果映射为 Success，普通异常映射为 Error。
+7. Fragment 在 `repeatOnLifecycle(STARTED)` 中收集不可变状态并更新 View。
+
+### 12.2 为什么用 sealed UiState
+
+`Loading`、`Success` 和 `Error` 是互斥状态。相比 `isLoading + hasError + isEmpty` 多个 Boolean，不会出现同时处于加载和错误状态的矛盾组合。
+
+### 12.3 如何运行
+
+- 输入 `Kotlin`：应出现 Kotlin Coroutines Handbook。
+- 输入 `Compose`：应出现 Jetpack Compose Cookbook。
+- 输入一个不存在的关键词：应显示 No products found。
+- 输入 `error`：Fake Repository 故意抛出异常，页面应显示错误状态。
+- 快速切换关键词：旧查询应被 flatMapLatest 取消，最终只显示最新关键词的结果。
+
+### 12.4 自动化测试
+
+`ProductSearchViewModelTest` 覆盖：
+- 成功查询只返回匹配结果。
+- Repository 普通异常被映射为 Error。
+- 新查询到来时，旧查询被取消，最终状态对应新查询。
+
+测试使用 Fake Repository 和虚拟时间，不访问真实网络，也不依赖真实等待时间。该测试验证 ViewModel 数据流，不等同于 Espresso UI 测试。
+
+### 12.5 代码阅读顺序
+
+1. `Product.kt`：最小领域模型。
+2. `ProductSearchRepository.kt`：数据访问抽象与确定性 Fake。
+3. `ProductSearchViewModel.kt`：query Flow、flatMapLatest、异常映射和 stateIn。
+4. `Case04Fragment.kt`：Action 上行、UiState 下行和生命周期收集。
+5. `ProductSearchViewModelTest.kt`：成功、失败、过期请求取消验证。
+
+**边界提醒：** 当前演示使用本地 Fake Repository，不含 debounce、分页、网络重试或缓存。不要把演示实现误认为生产级搜索架构；真实项目还需结合请求频率、错误模型、缓存策略和产品交互做设计。
