@@ -152,3 +152,18 @@ gradle :app:assembleRelease
 ```
 
 Release 变体启用 minify 和资源压缩，规则位于 `app/proguard-rules.pro`。构建后检查 `app/build/outputs/mapping/release/mapping.txt`，并验证 Gson DTO 在混淆后仍按 @SerializedName 解析。不要把 Debug 构建成功当成 Release 验收。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+启用 Release minify，运行 assembleRelease，检查 mapping.txt 与构建产物；为反射/序列化入口提供有依据的最小 keep 规则。
+
+### Complete
+补齐 Release 安装 smoke test、mapping 与 commit/version 绑定归档、崩溃还原流程和可重复性能基线。Baseline Profile/Benchmark 需要在可比设备和场景中测量。
+
+### Wrong → Fixed：用全局 keep 规则掩盖 R8 问题
+**触发：** Release 下反射/序列化失败。**错误：** 添加 -keep class ** { *; }，使大量代码无法收缩优化。**根因：** 未定位真正的反射入口或缺少库 consumer rules。**修复：** 根据具体模型/成员和序列化方式添加最小规则，并用 Release 包验证。**防回归：** 执行 assembleRelease，检查 mapping 与序列化 smoke test；保留构建版本对应 mapping。
+
+### 测试与实验
+入口：Sample Lab「16 R8」。自动化：gradle :app:assembleRelease；检查 app/build/outputs/mapping/release/mapping.txt。当前构建/映射检查不等于 Macrobenchmark 或 Baseline Profile 性能实测。手工安装 Release variant 并验证关键流程。重置：重新构建同一 commit/variant。
