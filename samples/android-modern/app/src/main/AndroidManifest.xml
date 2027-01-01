@@ -2,7 +2,14 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:allowBackup="false" android:label="Android Modern Lab"
         android:supportsRtl="true" android:theme="@style/Theme.AndroidModernLab">
-        <activity android:name=".case08.Case08Activity" android:exported="false" />
+        <activity android:name=".case08.Case08Activity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="example.com" android:pathPrefix="/products" />
+            </intent-filter>
+        </activity>
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
