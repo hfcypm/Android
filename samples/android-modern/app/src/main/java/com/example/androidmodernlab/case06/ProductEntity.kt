@@ -7,5 +7,6 @@ import androidx.room.PrimaryKey
 data class ProductEntity(
     @PrimaryKey val id: String,
     val title: String,
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val category: String = "general"
 )
