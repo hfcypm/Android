@@ -107,6 +107,6 @@ class CouponRuleTest {
 
 ## 12. Sample Lab：Kotlin Multiplatform 共享逻辑
 
-案例 Sample 位于 \`samples/android-modern/shared-kmp\`。commonMain 只包含纯 Kotlin 的 GreetingService；Android app 通过 project dependency 调用它，同时模块配置了 iosArm64 和 iosSimulatorArm64 target。
+案例 Sample 位于 `samples/android-modern/shared-kmp`。commonMain 只包含纯 Kotlin 的 GreetingService；Android app 通过 project dependency 调用它，同时模块配置了 iosArm64 和 iosSimulatorArm64 target。
 
 本示例刻意只共享业务逻辑，不共享 Android View、Activity、Context 或 iOS UI。Android 单元测试验证共享逻辑的输入归一化。iOS target 已配置，但当前 CI 不执行 Apple 平台编译；需要 macOS/Xcode 环境再验证 Native framework 构建。
