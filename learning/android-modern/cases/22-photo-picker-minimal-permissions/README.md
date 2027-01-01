@@ -1,24 +1,28 @@
-> Android Modern · 案例 22 · 进阶
+> Android Modern · 案例 22 · 平台进阶
 >
-> **内容状态：Guide（讲义已整理）**。是否已实现、运行和测试，请以本案例的实操记录为准。
+> **内容状态：Guide（详细讲义）**。Photo Picker 与 Activity Result API 应按目标 Android 版本和 AndroidX Activity 版本验证。
 
 # 案例 22：Photo Picker 与最小权限设计
 
-### 目标与旧方案对比
-旧应用常为选择一张头像或上传几张图片就申请整个媒体库读取权限。现代 Android 应优先使用系统 Photo Picker，让用户只选择要分享给应用的媒体，不为一次性选择场景申请宽泛权限。
+## 0. 学习目标
 
-### 核心模型
-- 能用系统 Picker 完成的选择任务，不要先申请全库读取权限。
-- URI 是访问资源的句柄，不是文件路径；不要假设可以直接转换为真实磁盘路径。
-- 临时授权与持久授权不同；后台稍后上传时，必须确认 URI 授权生命周期满足业务需要。
-- 仅在确有媒体库浏览、批量管理等需求时，才评估对应版本的媒体权限。
+理解 Android 权限设计从“先申请整个媒体库”转向“只访问用户明确选择的内容”。掌握系统 Photo Picker、Activity Result API、content URI、ContentResolver、临时/持久授权和后台上传文件生命周期。
 
-### Compose / Activity Result 实施
-```kotlin
+## 1. 最小权限原则
+
+如果用户只是选择一张头像或几张图片上传，优先使用系统 Photo Picker。应用不需要因此获得整个照片/视频库读取权限。
+
+只有产品确实需要自建媒体库浏览、批量管理或持续访问全部媒体时，才评估对应 Android 版本的媒体权限。权限应与真实功能相匹配，而不是为了省事提前申请。
+
+## 2. Compose 选择单张图片
+
+~~~kotlin
 val picker = rememberLauncherForActivityResult(
     contract = ActivityResultContracts.PickVisualMedia()
 ) { uri ->
-    viewModel.onPhotoSelected(uri)
+    if (uri != null) {
+        viewModel.onPhotoSelected(uri)
+    }
 }
 
 Button(onClick = {
@@ -30,36 +34,104 @@ Button(onClick = {
 }) {
     Text("选择头像")
 }
-```
+~~~
 
-Fragment/View 系列使用 Activity Result API 的对应注册方式。把 URI 交给数据层处理，不要让 ViewModel 保存 Activity 或 Launcher。
+用户取消时回调 uri 为 null。Fragment/View 页面可通过 registerForActivityResult 使用相同 Activity Result 合约。Launcher 属于 UI/Activity Result 生命周期，不要让 ViewModel 持有 Launcher 或 Activity。
 
-### 数据层处理
-1. 接收 content URI。
-2. 通过 ContentResolver 查询 MIME type / display name（允许缺失）。
-3. 使用流读取内容，不依赖历史路径字段。
-4. 先检查大小、格式和业务限制，再上传。
-5. 若需要延迟任务，评估持久化 URI 授权或把文件安全复制到应用私有目录。
-6. 上传任务使用 WorkManager 时，明确文件保留、重试和清理策略。
+## 3. URI 不是文件路径
 
-### 测试与验收
-- 用户取消选择、只选一张、选择多张、文件不可读、MIME 缺失、大文件和上传失败。
-- Android 不同版本、不同媒体提供方和云端媒体 URI 均可处理。
-- 选择头像不触发全媒体库权限弹窗。
-- 后台上传在进程重启后仍能按设计完成，或清楚提示用户重新选择。
+content:// URI 是内容提供方暴露的资源句柄，不是 /storage/... 这样的文件路径。不要尝试从 URI 字符串截取真实路径，也不要假设所有提供方都能返回 DATA 列。
 
-### 常见错误
-- 把 URI 当作本地文件路径。
-- 为了头像选择申请全部照片/视频权限。
-- 假设 URI 永远可读，或没有处理授权失效。
-- 把图片字节数组长期放进 SavedStateHandle。
-- 未限制图片尺寸，导致 OOM 或上传耗时过长。
+使用 ContentResolver：
+- getType(uri) 查询 MIME type（可能为空）。
+- query(uri, projection, ...) 查询 DISPLAY_NAME、SIZE 等元数据（可能缺失）。
+- openInputStream(uri) 或 openFileDescriptor 读取内容。
+- 对读取失败、授权失效和提供方异常做好处理。
 
-### 练习与小测验
-实现头像选择、预览、压缩、上传和失败重试。分别列出 Picker、ContentResolver、应用私有文件和 WorkManager 的职责。**小测验：** 为什么 content URI 不等于一个可以随意访问的本地文件路径？
+## 4. 文件处理边界
 
----
+推荐流程：
+1. 接收 URI。
+2. 查询 MIME type、文件名、大小（允许缺失）。
+3. 根据业务限制检查格式和大小。
+4. 通过流读取并进行必要压缩/缩放。
+5. 上传或复制到应用私有目录。
+6. 释放流和临时文件。
+7. 记录可恢复任务所需的最小信息。
 
----
+不要把大图片字节数组放进 SavedStateHandle 或 Bundle。预览 UI 可使用图片加载库处理 URI，但数据层仍需处理读取失败。
+
+## 5. 临时授权与持久授权
+
+Picker 返回的 URI 授权通常有明确生命周期。若用户选择后立即上传，短时读取通常足够；如果要在稍后由 WorkManager 后台上传，必须评估 URI 授权能否持续到任务执行时。
+
+可选策略：
+- 对合约支持的 URI 获取持久读取授权（确认该 URI/provider 允许）。
+- 立即把文件复制到应用私有目录，再由 Worker 读取。
+- 如果无法安全持久化访问，提示用户稍后重新选择。
+
+复制文件需要控制空间、命名、清理、加密与账号归属，不能无限期堆积缓存。
+
+## 6. MIME、大小与安全检查
+
+- MIME type 不一定可靠，必要时检查实际内容格式。
+- 文件名可能为空、重复或包含特殊字符。
+- 不信任文件扩展名作为唯一格式依据。
+- 限制图片最大像素/字节数，避免 OOM。
+- 上传前做压缩/缩放，但保留原图是否需要由产品决定。
+- 对服务端上传也要验证文件类型、大小和内容，不能只靠客户端。
+
+## 7. 多选与平台兼容
+
+多选使用 PickMultipleVisualMedia，并设置合理最大数量。系统 Picker 在不同 Android 版本上可能有系统组件或兼容回退实现；不要硬编码某一个系统 UI 截图作为唯一验收标准。
+
+## 8. 常见错误
+
+- 把 URI 当成本地文件路径。
+- 为头像选择申请全部照片/视频权限。
+- 假设 URI 永远可读。
+- 后台上传没有处理授权生命周期。
+- 把图片字节数组塞入 SavedStateHandle。
+- 未限制图片大小导致 OOM 或上传耗时过长。
+- 只信任扩展名或客户端 MIME。
+- Worker 执行后不清理私有临时文件。
+
+## 9. 测试矩阵
+
+- 用户取消选择。
+- 选择一张、多张图片。
+- MIME 缺失或未知。
+- 文件不可读、授权失效。
+- 大文件、超高分辨率图片。
+- 云端媒体 URI、不同媒体提供方。
+- 上传中断、重试、进程重启。
+- 不出现全媒体库权限弹窗。
+
+## 10. 实操步骤
+
+1. 实现头像 Photo Picker。
+2. 预览所选 URI。
+3. 使用 ContentResolver 获取 MIME/文件名/大小。
+4. 将图片流复制到受控的应用私有临时目录。
+5. 交由 Repository 上传。
+6. 失败时提供重试，成功后清理临时文件。
+7. 若使用 WorkManager，测试进程重启后的文件可读性和清理策略。
+
+## 11. Java 项目迁移
+
+Activity Result API 同样可用于 Java Activity/Fragment。可以先把旧的 READ_EXTERNAL_STORAGE/READ_MEDIA_IMAGES 选择流程替换为系统 Picker；只有仍有完整媒体库浏览需求的功能保留相应权限。
+
+## 12. 验收与练习
+
+- [ ] 选择头像不触发全媒体库权限弹窗。
+- [ ] 正确使用 content URI 和 ContentResolver。
+- [ ] 处理取消、授权失效和 MIME 缺失。
+- [ ] 大图处理有大小/像素限制。
+- [ ] 后台上传的文件授权或私有副本策略明确。
+- [ ] 上传成功/失败后有临时文件清理策略。
+
+练习：实现头像选择、预览、压缩、上传和失败重试。分别说明 Picker、ContentResolver、应用私有文件与 WorkManager 的职责。
+
+思考：为什么 content URI 不等于一个可以随意访问的本地文件路径？如果应用进程重启后仍要上传，应该保存 URI、持久授权还是私有文件副本？
 
 [上一案例](../21-credential-manager-passkeys/README.md) · [案例目录](../README.md)
