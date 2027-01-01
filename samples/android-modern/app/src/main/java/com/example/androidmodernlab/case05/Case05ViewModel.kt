@@ -2,6 +2,7 @@ package com.example.androidmodernlab.case05
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -24,6 +25,8 @@ class Case05ViewModel(
             _uiState.value = PostUiState.Loading
             try {
                 _uiState.value = PostUiState.Success(repository.getPost(1))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 _uiState.value = PostUiState.Error(error.message ?: "Request failed")
             }
