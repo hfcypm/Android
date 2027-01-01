@@ -231,7 +231,7 @@ Room 同时支持 Java 与 Kotlin。旧 Java 项目可以先建立 Entity/DAO/Da
 
 ### 13.2 Migration 的关键点
 
-当前 Sample 从数据库 v1 升级到 v2：旧表只有 id、title、isFavorite；v2 增加 category，迁移 SQL 使用默认值 `general`。迁移测试先用 v1 Room schema 写入旧数据，再使用 v2 Database + MIGRATION_1_2 打开数据库，确认旧记录仍在且新列值符合默认规则。
+当前 Sample 从数据库 v1 升级到 v2：旧表只有 id、title、isFavorite；v2 增加 category，迁移 SQL 使用默认值 `general`。当前测试以 Robolectric 创建 v1 测试数据库、写入旧数据，再使用 v2 Database + MIGRATION_1_2 打开数据库，确认旧记录仍在且新列值符合默认规则。此处并未使用 MigrationTestHelper；两种方式都可验证迁移，但讲义必须与实际测试实现保持一致。
 
 示例显式注册 Migration，不使用 `fallbackToDestructiveMigration()`。生产项目还应把 schema JSON 纳入版本控制，并为每条仍受支持的升级路径建立迁移测试。
 
