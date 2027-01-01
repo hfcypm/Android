@@ -1,6 +1,5 @@
 package com.example.androidmodernlab.case09
 
-import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.example.androidmodernlab.case05.Post
 import com.example.androidmodernlab.case05.PostsRepository
 import kotlinx.coroutines.Dispatchers
@@ -13,7 +12,6 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
