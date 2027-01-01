@@ -35,7 +35,7 @@ class Case06Fragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.products.collect { products ->
                     binding.productsText.text = products.joinToString("\n") {
-                        "${if (it.isFavorite) "★" else "☆"} ${it.title}"
+                        "${if (it.isFavorite) "★" else "☆"} ${it.title} (${it.category})"
                     }.ifBlank { "No rows yet. Tap Seed sample products." }
                 }
             }
