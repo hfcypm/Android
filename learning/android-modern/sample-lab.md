@@ -6,7 +6,7 @@
 
 | 案例 | 可运行入口 | 重点 | 自动化验证 |
 |---|---|---|---|
-| 01 | Case 01 按钮 | Fragment View 生命周期、Binding 创建与释放 | 编译 + 人工旋转/切换验证 |
+| 01 | Case 01 / 01J 按钮 | Kotlin 与 Java Fragment Binding、RecyclerView ViewHolder Binding | 编译 + 人工旋转/切换/列表复用验证 |
 | 02 | Case 02 输入框 | ViewModel、SavedStateHandle、生命周期收集 | SavedStateHandle 单元测试 |
 | 03 | Case 03 Load/Cancel 按钮 | viewModelScope、Repository suspend API、Loading/Success/Error 状态、Job.cancel 与取消异常传播 | Fake Repository 覆盖成功、失败、取消 |
 | 04 | Case 04 搜索框 | Action → query StateFlow → flatMapLatest → Repository → sealed UiState → lifecycle-aware UI | 成功、失败、最新查询覆盖与旧查询取消测试 |
@@ -57,6 +57,7 @@ gradle :app:testDebugUnitTest
 | 案例 | 操作 | 预期结果 |
 |---|---|---|
 | 01 | 点击 Update view，再切换到其他案例并返回 | 新 View 正常显示；旧 Binding 不被复用 |
+| 01J | 点击首页 01J，再滚动列表 | Java Fragment Binding 正常创建/释放；RecyclerView ViewHolder 复用 item Binding |
 | 01 | 旋转设备 | Fragment View 重建后按钮仍可用，无旧 View 引用崩溃 |
 | 02 | 输入关键词并旋转设备 | ViewModel 保留当前查询；输入框与状态一致 |
 | 02 | 切换其他案例再返回 | 新 Fragment 实例按新的导航操作创建；不要把此场景误认为 SavedStateHandle 进程恢复测试 |
