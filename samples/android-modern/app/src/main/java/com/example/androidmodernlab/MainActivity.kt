@@ -5,6 +5,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.commit
 import com.example.androidmodernlab.case01.Case01Fragment
+import com.example.androidmodernlab.case01.Case01JavaFragment
 import com.example.androidmodernlab.case02.Case02Fragment
 import com.example.androidmodernlab.case03.Case03Fragment
 import com.example.androidmodernlab.case04.Case04Fragment
@@ -18,6 +19,7 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.case01Button.setOnClickListener { showCase { Case01Fragment() } }
+        binding.case01JavaButton.setOnClickListener { showCase { Case01JavaFragment() } }
         binding.case02Button.setOnClickListener { showCase { Case02Fragment() } }
         binding.case03Button.setOnClickListener { showCase { Case03Fragment() } }
         binding.case04Button.setOnClickListener { showCase { Case04Fragment() } }
