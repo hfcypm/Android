@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:padding="16dp" android:text="Android Modern · Cases 01–18 · Kotlin + Java" android:textSize="20sp" android:textStyle="bold" />
+        android:padding="16dp" android:text="Android Modern · Cases 01–19 · Kotlin + Java" android:textSize="20sp" android:textStyle="bold" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:paddingHorizontal="8dp">
         <Button android:id="@+id/case01Button" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minWidth="0dp" android:text="01" />
@@ -28,6 +28,7 @@
         <Button android:id="@+id/case16Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="16 R8" />
         <Button android:id="@+id/case17Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="17 Adaptive" />
         <Button android:id="@+id/case18Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="18 Offline" />
+        <Button android:id="@+id/case19Button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="19 KMP" />
       </LinearLayout>
     </HorizontalScrollView>
     <FrameLayout android:id="@+id/contentContainer" android:layout_width="match_parent"
