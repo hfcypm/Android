@@ -6,7 +6,7 @@ This standalone Android project currently contains runnable implementations and 
 - Sample instructions: [Runnable sample lab](../../learning/android-modern/sample-lab.md)
 - Toolchain baseline: [Compatibility matrix](../../learning/android-modern/compatibility-matrix.md)
 
-Open this directory in Android Studio, or run `gradle :app:testDebugUnitTest :app:assembleDebug` with JDK 17, Gradle 8.13, and Android SDK Platform 36.
+Open this directory in Android Studio, or run `gradle :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:assembleDebug :app:assembleRelease :app:lintDebug :app:lintRelease` with JDK 17, Gradle 8.13, and Android SDK Platform 36.
 
 ## Implemented sample areas
 
