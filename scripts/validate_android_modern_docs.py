@@ -95,6 +95,29 @@ for item in sample_required:
     if not (ROOT / item).is_file():
         errors.append(f"Missing Android Modern sample/guide file: {item}")
 
+
+# Assert critical code paths, not only document headings.
+critical_checks = {
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case18/Case18Database.kt": ["android-modern-case18-offline.db"],
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case18/OfflineCatalogRepository.kt": ["withTransaction", "deleteAll", "fetchSnapshot"],
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case17/Case17Activity.kt": ["rememberSaveable", "selectedId"],
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case21/PasskeyRequestValidator.kt": ["JsonParser.parseString", "challenge", "rpId"],
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case22/PhotoSelectionValidator.kt": ['uri.scheme != "content"', "image/"],
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case07/Case07Fragment.kt": ["resetButton"],
+    "samples/android-modern/app/src/main/java/com/example/androidmodernlab/case11/CatalogSyncWorker.kt": ["Result.retry()", "Result.failure()"],
+    "samples/android-modern/shared-kmp/build.gradle.kts": ["commonTest", "iosSimulatorArm64"],
+    ".github/workflows/gradle-architecture-lab.yml": ["connectedDebugAndroidTest", "iosSimulatorArm64Test", "linkDebugFrameworkIosSimulatorArm64"],
+}
+for relative, markers in critical_checks.items():
+    path = ROOT / relative
+    if not path.is_file():
+        errors.append(f"Missing critical implementation: {relative}")
+        continue
+    source = path.read_text(encoding="utf-8")
+    for marker in markers:
+        if marker not in source:
+            errors.append(f"{relative} missing required implementation marker: {marker}")
+
 if errors:
     print("\n".join("ERROR: " + error for error in errors))
     sys.exit(1)
