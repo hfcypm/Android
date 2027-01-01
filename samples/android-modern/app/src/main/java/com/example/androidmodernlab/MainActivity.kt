@@ -18,6 +18,9 @@ import com.example.androidmodernlab.case08.Case08Activity
 import com.example.androidmodernlab.case09.Case09Fragment
 import com.example.androidmodernlab.case10.Case10Fragment
 import com.example.androidmodernlab.case11.Case11Fragment
+import com.example.androidmodernlab.case12.Case12Activity
+import com.example.androidmodernlab.case13.Case13Activity
+import com.example.androidmodernlab.case14.Case14Activity
 import com.example.androidmodernlab.databinding.ActivityMainBinding
 
 @AndroidEntryPoint
@@ -40,6 +43,9 @@ class MainActivity : AppCompatActivity() {
         binding.case09Button.setOnClickListener { showCase { Case09Fragment() } }
         binding.case10Button.setOnClickListener { showCase { Case10Fragment() } }
         binding.case11Button.setOnClickListener { showCase { Case11Fragment() } }
+        binding.case12Button.setOnClickListener { startActivity(Intent(this, Case12Activity::class.java)) }
+        binding.case13Button.setOnClickListener { startActivity(Intent(this, Case13Activity::class.java)) }
+        binding.case14Button.setOnClickListener { startActivity(Intent(this, Case14Activity::class.java)) }
         if (savedInstanceState == null) showCase { Case01Fragment() }
     }
 
