@@ -1,172 +1,112 @@
-# 07. 实战专题：字节码插桩、隐私合规检查与 CI/CD 插件实战
+# 07. 实用插件、自动化与 CI/CD
 
-> 本篇聚焦企业级 Android 项目中最具实战价值的三个高级场景：**AGP 8.x 字节码插桩（ASM）**、**Manifest 敏感权限合规模检**，以及 **GitHub Actions 自动化打包流水线**。
+> 目标：理解构建自动化如何落地到团队流水线，并掌握把重复校验变成可靠任务的设计方法。
 
----
+## 1. 自动化任务的边界
 
-## 1. 实战案例 1：隐私合规——Manifest 敏感权限拦截插件
+一个好的自动化任务应该：
+- 有明确的输入和输出。
+- 可重复执行，尽量无副作用。
+- 失败时返回非零状态并给出可读错误。
+- 不在日志中泄露凭据。
+- 不依赖开发者机器上的隐式状态。
 
-**痛点**：引入第三方 SDK 时，它们经常会在自己的 `AndroidManifest.xml` 中偷偷声明 `READ_PHONE_STATE`、`ACCESS_FINE_LOCATION` 等敏感权限，合并后容易导致应用市场隐私审核被拒。
-**方案**：利用 AGP Variant API 获取最终合并后的 `AndroidManifest.xml`（`SingleArtifact.MERGED_MANIFEST`），在打包前自动扫描并拦截未授权的敏感权限。
+简单任务可放在模块脚本中；跨模块、需要测试或需要复用的逻辑应放入 build-logic 插件。
+
+## 2. 常见质量任务
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew lintDebug
+./gradlew assembleDebug
+```
+
+任务名称取决于插件、模块和变体。先运行 `./gradlew tasks --all` 确认当前工程真实任务，不要把某个项目的任务名当成 Gradle 永久标准。
+
+## 3. 任务依赖与生命周期任务
 
 ```kotlin
-import com.android.build.api.artifact.SingleArtifact
-import com.android.build.api.variant.ApplicationAndroidComponentsExtension
-import org.gradle.api.DefaultTask
-import org.gradle.api.GradleException
-import org.gradle.api.Plugin
-import org.gradle.api.Project
-import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.provider.ListProperty
-import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputFile
-import org.gradle.api.tasks.TaskAction
-
-abstract class CheckManifestPermissionsTask : DefaultTask() {
-    @get:InputFile
-    abstract val mergedManifest: RegularFileProperty
-
-    @get:Input
-    abstract val forbiddenPermissions: ListProperty<String>
-
-    @TaskAction
-    fun check() {
-        val content = mergedManifest.get().asFile.readText()
-        val hits = forbiddenPermissions.get().filter { perm ->
-            content.contains(perm)
-        }
-        if (hits.isNotEmpty()) {
-            throw GradleException(
-                "Manifest 合规检查失败！发现被禁止的敏感权限（可能由第三方 SDK 引入）：\n" +
-                    hits.joinToString("\n") { " - $it (请在主工程 Manifest 中使用 tools:node=\"remove\" 移除)" }
-            )
-        }
-        println("Manifest 敏感权限检查通过。")
-    }
-}
-
-class ManifestCompliancePlugin : Plugin<Project> {
-    override fun apply(project: Project) {
-        project.extensions.configure(ApplicationAndroidComponentsExtension::class.java) {
-            onVariants { variant ->
-                val taskName = "check${variant.name.replaceFirstChar { it.uppercase() }}Permissions"
-                val checkTask = project.tasks.register(taskName, CheckManifestPermissionsTask::class.java) {
-                    mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
-                    forbiddenPermissions.set(
-                        listOf(
-                            "android.permission.READ_PHONE_STATE",
-                            "android.permission.REQUEST_INSTALL_PACKAGES"
-                        )
-                    )
-                }
-                // 挂载到打包任务之前
-                project.tasks.matching { it.name == "assemble${variant.name.replaceFirstChar { it.uppercase() }}" }
-                    .configureEach { dependsOn(checkTask) }
-            }
-        }
-    }
+tasks.register("verifyLocal") {
+    group = "verification"
+    description = "Runs the project's local verification tasks"
+    dependsOn("testDebugUnitTest", "lintDebug")
 }
 ```
 
----
+实际项目中更推荐通过任务 Provider 连接任务，而不是硬编码字符串；相关内容见第 10 章。不要把所有检查都塞进一个巨型任务，否则失败定位和并行执行都会变困难。
 
-## 2. 实战案例 2：AGP 8.x 字节码插桩（`AsmClassVisitorFactory`）
+## 4. 字节码插桩与 Android 插件
 
-**痛点**：旧版 AGP 的 `Transform API` 已被彻底移除，现在统一使用 `androidComponents` + `AsmClassVisitorFactory` 进行无侵入式字节码插桩（如全局点击防抖、方法耗时统计）。
-**优势**：支持增量编译与并行处理，性能比旧版 Transform 快数倍。
+字节码插桩属于高级能力。现代 AGP 提供公开的 Instrumentation API（例如 ASM 相关扩展点），应按目标 AGP 版本使用公开接口。不要直接修改 AGP 内部 Transform 实现或依赖旧 Transform API 的教程片段。
 
-```kotlin
-import com.android.build.api.instrumentation.AsmClassVisitorFactory
-import com.android.build.api.instrumentation.ClassContext
-import com.android.build.api.instrumentation.ClassData
-import com.android.build.api.instrumentation.InstrumentationParameters
-import com.android.build.api.instrumentation.InstrumentationScope
-import com.android.build.api.variant.AndroidComponentsExtension
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.MethodVisitor
-import org.objectweb.asm.Opcodes
+插桩必须考虑：
+- Debug / Release 和各 Flavor 是否都需要。
+- 多次插桩是否幂等。
+- Kotlin、Java、协程和生成代码的字节码形态。
+- 插桩对启动、运行时和包体的影响。
+- R8 混淆后的验证。
+- AGP 版本兼容和回归测试。
 
-// 1. 定义 ClassVisitorFactory
-abstract class MethodLogClassVisitorFactory :
-    AsmClassVisitorFactory<InstrumentationParameters.None> {
+## 5. CI 的基本阶段
 
-    override fun createClassVisitor(
-        classContext: ClassContext,
-        nextClassVisitor: ClassVisitor
-    ): ClassVisitor {
-        return object : ClassVisitor(Opcodes.ASM9, nextClassVisitor) {
-            override fun visitMethod(
-                access: Int,
-                name: String?,
-                descriptor: String?,
-                signature: String?,
-                exceptions: Array<out String>?
-            ): MethodVisitor {
-                val mv = super.visitMethod(access, name, descriptor, signature, exceptions)
-                // 在这里可以对目标方法进行 ASM 字节码织入
-                return mv
-            }
-        }
-    }
-
-    // 2. 精准过滤需要插桩的类，避免扫描三方库拖慢编译
-    override fun isInstrumentable(classData: ClassData): Boolean {
-        return classData.className.startsWith("com.example.myapp.ui")
-    }
-}
-
-// 3. 在插件中注册
-fun registerAsmInstrumentation(androidComponents: AndroidComponentsExtension<*, *, *>) {
-    androidComponents.onVariants { variant ->
-        variant.instrumentation.transformClassesWith(
-            MethodLogClassVisitorFactory::class.java,
-            InstrumentationScope.PROJECT // 仅插桩当前工程代码
-        ) {}
-    }
-}
+```text
+Checkout
+  -> Setup JDK / Android SDK
+  -> Validate Wrapper and Dependencies
+  -> Unit Tests + Lint
+  -> Assemble
+  -> Artifact Upload
+  -> (Protected Release) Sign + Publish
 ```
 
----
+PR 流水线应优先执行快速、确定的质量门禁；Release 发布应使用受保护环境、最小权限和审批策略。
 
-## 3. 实战案例 3：GitHub Actions CI/CD 自动化构建
+## 6. GitHub Actions 示例骨架
 
-将 Gradle 构建接入 CI/CD，实现每次 Push / PR 自动跑单测并打出 APK：
-
-`.github/workflows/android-ci.yml`：
 ```yaml
 name: Android CI
-
 on:
-  push:
-    branches: [ main ]
   pull_request:
-    branches: [ main ]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
+          distribution: temurin
           java-version: '17'
-          distribution: 'temurin'
-
-      # 自动缓存 Gradle 依赖与 Build Cache，大幅缩短 CI 耗时
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Run Unit Tests
-        run: ./gradlew testDebugUnitTest
-
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug
 ```
+
+这是工作流结构示例。Action 版本应按组织的供应链策略固定到经过审查的 tag 或 commit SHA；JDK 版本必须与项目的 Gradle/AGP 兼容要求一致。Android SDK 安装和缓存配置也要按工程需求补齐。
+
+## 7. 缓存和产物
+
+- Gradle User Home 缓存与构建输出缓存不是同一概念。
+- 缓存键应包含影响构建结果的工具链和依赖信息。
+- 不要缓存签名私钥、凭据或不可信的构建产物。
+- 上传 APK/AAB、测试报告、Lint 报告和 mapping 文件时，明确保留期和访问权限。
+- 失败时保留诊断日志，但清理敏感信息。
+
+## 8. Release 安全边界
+
+Release Secret 应放在受保护的 GitHub Environment 或企业密钥服务中。PR 来自不可信 fork 时，不应暴露发布凭据。发布 job 应与普通验证 job 分离，并在发布前验证版本、签名和产物。
+
+## 9. 实验与验收
+
+1. 创建一个 verify 任务组合测试和 Lint。
+2. 在 PR 上执行 CI。
+3. 上传测试报告和 Debug APK。
+4. 检查 workflow 权限是否为最小必要。
+5. 解释 PR 验证与正式发布为何应该分离。
+
+**验收标准：** 能建立可重复的 PR 质量门禁，能安全归档产物，并能说明发布凭据的保护边界。

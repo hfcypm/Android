@@ -1,22 +1,82 @@
-# 04. 架构篇：多模块拆分与 Convention Plugins（约定插件）
+# 04. 多模块架构与 Convention Plugins
 
-> 当项目拆分为十几个甚至几十个模块（`:core:network`、`:core:ui`、`:feature:home` 等）时，每个模块都复制粘贴 `compileSdk`、`minSdk`、`jvmTarget` 会极其痛苦。本篇带你用 `build-logic` + Convention Plugins 彻底解决这个问题。
+> 目标：把单体 Android 工程拆分为有清晰边界的模块，并将重复构建配置收敛为可复用约定插件。
 
----
+## 1. 为什么拆模块
 
-## 1. 为什么选择 `build-logic` 而不是 `buildSrc`？
+模块化的价值不是目录变多，而是建立可验证的依赖边界：
+- 降低编译影响范围。
+- 让团队可以并行开发。
+- 隔离基础能力与业务功能。
+- 明确 API / implementation 边界。
+- 为独立测试、复用和动态交付创造条件。
 
-| 对比维度 | `buildSrc` | `build-logic`（Composite Build） |
-| :--- | :--- | :--- |
-| **缓存失效** | 修改任意代码都会导致**整个项目**构建缓存失效 | 仅影响相关模块，增量构建更快 |
-| **IDE 隔离** | 与主项目耦合较紧 | 独立工程，结构清晰 |
-| **官方推荐** | 早期方案 | Google Now in Android 官方推荐方案 |
+错误的模块化会增加 Gradle 配置复杂度、依赖解析和维护成本。拆分前先识别稳定边界，不要按每个 Activity 或每个类拆模块。
 
----
+## 2. 一个可演进的模块结构
 
-## 2. 实战案例：从零搭建 `build-logic`
+```text
+app/
+core/
+  common/
+  model/
+  network/
+  database/
+feature/
+  home/
+  profile/
+build-logic/
+```
 
-### 第一步：在根项目 `settings.gradle.kts` 中引入 `build-logic`
+建议依赖方向：
+
+```text
+app -> feature:* -> core:*
+                 -> core:*
+core:* 不依赖 feature:*
+feature 之间默认不直接依赖
+```
+
+跨 Feature 通信优先通过公共接口、导航契约或应用层协调，避免循环依赖。
+
+## 3. Settings 纳入模块
+
+```kotlin
+rootProject.name = "ArchitectureLab"
+
+include(":app")
+include(":core:common")
+include(":core:network")
+include(":feature:home")
+include(":feature:profile")
+```
+
+`include()` 声明同一个 Gradle Build 中的项目。模块路径与目录映射可通过 Settings 配置。
+
+## 4. 为什么需要 Convention Plugins
+
+多个模块重复写 Android 插件、编译选项、测试配置和 Lint 配置，会逐渐产生漂移。Convention Plugin 将团队约定封装成插件，例如：
+- `company.android.library`
+- `company.android.application`
+- `company.android.feature`
+- `company.kotlin.library`
+
+模块只声明意图，不重复维护实现细节。
+
+## 5. build-logic 示例结构
+
+```text
+build-logic/
+├── settings.gradle.kts
+├── build.gradle.kts
+└── convention/
+    ├── build.gradle.kts
+    └── src/main/kotlin/
+        └── AndroidLibraryConventionPlugin.kt
+```
+
+根 Settings：
+
 ```kotlin
 pluginManagement {
     includeBuild("build-logic")
@@ -28,128 +88,47 @@ pluginManagement {
 }
 ```
 
-### 第二步：创建 `build-logic/settings.gradle.kts`
-让 `build-logic` 也能复用主项目的 `libs.versions.toml`：
-```kotlin
-dependencyResolutionManagement {
-    repositories {
-        google()
-        mavenCentral()
-    }
-    versionCatalogs {
-        create("libs") {
-            from(files("../gradle/libs.versions.toml"))
-        }
-    }
-}
-rootProject.name = "build-logic"
-include(":convention")
-```
+Convention 插件模块通过 `java-gradle-plugin` 注册插件 ID，并声明实现类。实际依赖版本必须与主工程 AGP/KGP 兼容。
 
-### 第三步：配置 `build-logic/convention/build.gradle.kts`
-```kotlin
-plugins {
-    `kotlin-dsl`
-}
-
-group = "com.example.buildlogic"
-
-dependencies {
-    compileOnly(libs.android.gradlePlugin)
-    compileOnly(libs.kotlin.gradlePlugin)
-}
-
-gradlePlugin {
-    plugins {
-        register("androidLibrary") {
-            id = "myapp.android.library"
-            implementationClass = "AndroidLibraryConventionPlugin"
-        }
-    }
-}
-```
-
-### 第四步：编写 `AndroidLibraryConventionPlugin.kt`
-在 `build-logic/convention/src/main/kotlin/AndroidLibraryConventionPlugin.kt` 中统一所有 Library 模块的公共配置：
+## 6. 插件实现思路
 
 ```kotlin
-import com.android.build.gradle.LibraryExtension
-import org.gradle.api.JavaVersion
-import org.gradle.api.Plugin
-import org.gradle.api.Project
-import org.gradle.kotlin.dsl.configure
-import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
-
 class AndroidLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
-        with(target) {
-            pluginManager.apply("com.android.library")
-            pluginManager.apply("org.jetbrains.kotlin.android")
+        target.pluginManager.apply("com.android.library")
+        target.pluginManager.apply("org.jetbrains.kotlin.android")
 
-            extensions.configure<LibraryExtension> {
-                compileSdk = 35
-                defaultConfig {
-                    minSdk = 24
-                    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-                }
-                compileOptions {
-                    sourceCompatibility = JavaVersion.VERSION_17
-                    targetCompatibility = JavaVersion.VERSION_17
-                }
-            }
-
-            extensions.configure<KotlinAndroidProjectExtension> {
-                jvmToolchain(17)
+        target.extensions.configure<com.android.build.api.dsl.LibraryExtension> {
+            compileSdk = 35
+            defaultConfig {
+                minSdk = 23
             }
         }
     }
 }
 ```
 
-### 第五步：在 `build-logic` 中访问 `libs.versions.toml` 并封装 Compose 插件
-在 `build-logic/convention/src/main/kotlin/AndroidComposeConventionPlugin.kt` 中，演示如何在约定插件里读取 `libs.versions.toml` 的依赖：
+这是展示插件职责的简化示例。真实工程中应通过集中版本/配置入口管理 compileSdk 等值，并根据 AGP 版本选择对应的公开类型。不要在插件里硬编码所有业务模块的特有配置。
 
-```kotlin
-import com.android.build.api.dsl.CommonExtension
-import org.gradle.api.Plugin
-import org.gradle.api.Project
-import org.gradle.api.artifacts.VersionCatalogsExtension
-import org.gradle.kotlin.dsl.dependencies
-import org.gradle.kotlin.dsl.getByType
+## 7. buildSrc 与 build-logic
 
-class AndroidComposeConventionPlugin : Plugin<Project> {
-    override fun apply(target: Project) {
-        with(target) {
-            val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
+- `buildSrc` 会自动参与构建逻辑编译，简单项目容易上手，但容易膨胀并扩大构建逻辑耦合。
+- 独立的 `build-logic` included build 有清晰边界，更适合多个约定插件和独立测试。
+- 两者不是简单的“新旧 API”；应根据复用范围、团队规模和测试需求选择。
 
-            extensions.configure(CommonExtension::class.java) {
-                buildFeatures {
-                    compose = true
-                }
-            }
+## 8. 模块 API 设计
 
-            dependencies {
-                val bom = libs.findLibrary("androidx-compose-bom").get()
-                add("implementation", platform(bom))
-                add("androidTestImplementation", platform(bom))
-            }
-        }
-    }
-}
-```
+- 默认使用 `implementation`。
+- 仅当消费者编译 API 必须暴露某个依赖时才使用 `api`。
+- 公共 API 应稳定、最小化，避免把实现细节泄露给所有模块。
+- 通过架构测试或依赖规则防止 feature 反向依赖 app。
 
-### 第六步：在业务模块中使用
-现在 `:core:network/build.gradle.kts` 只需要几行代码即可完成全部基础配置：
-```kotlin
-plugins {
-    id("myapp.android.library")
-}
+## 9. 实验与验收
 
-android {
-    namespace = "com.example.core.network"
-}
+1. 将网络层从 app 移到 `:core:network`。
+2. 创建一个 Android Library Convention Plugin。
+3. 让两个模块应用同一个约定插件。
+4. 故意制造一次反向依赖，解释为什么架构不合理。
+5. 对比拆分前后模块依赖图和构建任务范围。
 
-dependencies {
-    implementation(libs.bundles.network)
-}
-```
+**验收标准：** 能说明模块边界的价值，能创建并复用约定插件，能避免循环依赖。

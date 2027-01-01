@@ -1,274 +1,111 @@
-# 05. 高级篇：自定义 Gradle 插件与 AGP Variant API 实战
+# 05. 自定义 Gradle 插件与 AGP API
 
-> 当简单的 Task 无法满足需求时，我们可以编写带自定义配置项（Extension）的 Gradle 插件，并结合新版 AGP `androidComponents`（Variant API）在构建期动态修改产物。
+> 目标：掌握插件生命周期、扩展对象和公开 API 的基本用法，理解通用 Gradle 插件与 Android 专属插件的边界。
 
----
+## 1. 什么时候值得写插件
 
-## 1. 实战案例 1：使用 AGP Variant API 注入 Git Commit Hash
+适合插件化的内容：
+- 多个模块重复出现的构建约定。
+- 有明确输入输出的代码生成或校验任务。
+- 统一的构建元数据注入。
+- 团队级质量门禁。
 
-新版 AGP 推荐使用 `androidComponents.onVariants` 替代旧版 `applicationVariants.all`，因为它对 Configuration Cache 更友好、性能更好。
+不适合插件化的内容：
+- 只在一个模块使用的一行配置。
+- 与业务逻辑强耦合的脚本。
+- 依赖 AGP 内部类、反射或任务名称猜测的临时 hack。
 
-在 `app/build.gradle.kts` 中动态读取当前 Git Commit Hash 并注入到 `BuildConfig`：
+## 2. 插件的基本结构
+
+```text
+build-logic/convention/
+├── build.gradle.kts
+└── src/main/kotlin/
+    ├── ExamplePlugin.kt
+    └── ExampleExtension.kt
+```
+
+插件模块使用 `java-gradle-plugin` 注册 ID 与实现类。插件应声明自己依赖的 Gradle API、AGP API 或 KGP API，不要把这些 API 的版本兼容性混在一起。
+
+## 3. Extension：把配置交给使用者
 
 ```kotlin
-import com.android.build.api.variant.BuildConfigField
+abstract class BuildInfoExtension {
+    abstract val channel: Property<String>
+}
+```
 
-val gitHashProvider = providers.exec {
-    commandLine("git", "rev-parse", "--short", "HEAD")
-}.standardOutput.asText.map { it.trim().ifEmpty { "unknown" } }
+插件应用时注册 Extension：
 
-androidComponents {
-    onVariants { variant ->
-        variant.buildConfigFields.put(
-            "GIT_COMMIT_HASH",
-            gitHashProvider.map { hash ->
-                BuildConfigField("String", "\"$hash\"", "Git commit hash")
-            }
+```kotlin
+class BuildInfoPlugin : Plugin<Project> {
+    override fun apply(project: Project) {
+        val extension = project.extensions.create(
+            "buildInfo",
+            BuildInfoExtension::class.java
         )
     }
 }
 ```
 
----
+真实插件应优先使用抽象属性和 Provider/Property 类型，让 Gradle 管理惰性配置和任务输入。
 
-## 2. 实战案例 2：编写带 Extension 的自定义通知插件
+## 4. 插件设计原则
 
-需求：打完 Release 包后，自动将 APK 信息输出或发送到团队群（如钉钉/企业微信 Webhook）。
+1. 应用插件时只做必要的模型注册和约定配置。
+2. 避免在 apply 阶段执行重型 IO 或网络访问。
+3. 不要让任务动作捕获整个 Project。
+4. 通过 Extension 提供稳定、可验证的用户配置。
+5. 将工作委托给独立 Task 类型。
+6. 对不支持的插件组合给出明确错误信息。
 
-### 2.1 定义 Extension 与 Plugin
+## 5. AGP Variant API
+
+AGP 提供 Android 专属的 Variant 模型。现代 Android 插件应优先使用公开的 Android Components API，而不是依赖内部 Variant 类型或修改 AGP 私有任务。
+
 ```kotlin
-import org.gradle.api.DefaultTask
-import org.gradle.api.Plugin
-import org.gradle.api.Project
-import org.gradle.api.file.DirectoryProperty
-import org.gradle.api.provider.Property
-import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputDirectory
-import org.gradle.api.tasks.TaskAction
-
-interface ApkNotifyExtension {
-    val webhookUrl: Property<String>
-    val appName: Property<String>
-}
-
-abstract class ApkNotifyTask : DefaultTask() {
-    @get:Input
-    abstract val webhookUrl: Property<String>
-
-    @get:Input
-    abstract val appName: Property<String>
-
-    @get:InputDirectory
-    abstract val apkDir: DirectoryProperty
-
-    @TaskAction
-    fun notifyTeam() {
-        val apk = apkDir.get().asFile.walkTopDown().firstOrNull { it.extension == "apk" }
-            ?: error("未找到 APK 文件")
-        val sizeMb = "%.2f".format(apk.length() / (1024.0 * 1024.0))
-        println("[通知] ${appName.get()} 构建成功！文件: ${apk.name} (${sizeMb} MB) -> 发送至 ${webhookUrl.get()}")
-        // 实际项目中可使用 java.net.http.HttpClient 发送 POST 请求到 webhookUrl
-    }
-}
-
-class ApkNotifyPlugin : Plugin<Project> {
+class VariantLoggingPlugin : Plugin<Project> {
     override fun apply(project: Project) {
-        val ext = project.extensions.create("apkNotify", ApkNotifyExtension::class.java)
-        project.tasks.register("notifyReleaseApk", ApkNotifyTask::class.java) {
-            group = "distribution"
-            dependsOn("assembleRelease")
-            webhookUrl.set(ext.webhookUrl)
-            appName.set(ext.appName)
-            apkDir.set(project.layout.buildDirectory.dir("outputs/apk/release"))
-        }
-    }
-}
-```
+        project.pluginManager.withPlugin("com.android.application") {
+            val androidComponents = project.extensions
+                .getByType(com.android.build.api.variant.AndroidComponentsExtension::class.java)
 
-### 2.2 在模块中应用
-```kotlin
-apply<ApkNotifyPlugin>()
-
-configure<ApkNotifyExtension> {
-    appName.set("MyAndroidApp")
-    webhookUrl.set("https://oapi.dingtalk.com/robot/send?access_token=xxx")
-}
-```
-运行 `./gradlew :app:notifyReleaseApk` 即可自动打包并触发通知。
-
----
-
-## 3. 实战案例 3：基于 Git 自动计算 `versionCode` 与 `versionName` 插件
-
-**痛点**：多人协作时经常忘记改 `versionCode`，或者修改 `build.gradle.kts` 导致频繁 Git 冲突。
-**方案**：通过自定义插件，在构建时自动读取 Git Commit 总数作为 `versionCode`，读取最新 Git Tag 作为 `versionName`。
-
-```kotlin
-import org.gradle.api.Plugin
-import org.gradle.api.Project
-import com.android.build.api.variant.ApplicationAndroidComponentsExtension
-
-class GitVersionPlugin : Plugin<Project> {
-    override fun apply(project: Project) {
-        val commitCountProvider = project.providers.exec {
-            commandLine("git", "rev-list", "--count", "HEAD")
-        }.standardOutput.asText.map { it.trim().toIntOrNull() ?: 1 }
-
-        val gitTagProvider = project.providers.exec {
-            commandLine("git", "describe", "--tags", "--abbrev=0")
-        }.standardOutput.asText.map { it.trim().removePrefix("v").ifEmpty { "1.0.0" } }
-
-        project.extensions.configure(ApplicationAndroidComponentsExtension::class.java) {
-            onVariants { variant ->
-                variant.outputs.forEach { output ->
-                    output.versionCode.set(commitCountProvider)
-                    output.versionName.set(gitTagProvider)
-                }
+            androidComponents.onVariants { variant ->
+                project.logger.lifecycle("Configured variant: ${variant.name}")
             }
         }
     }
 }
 ```
-> **提示**：`project.providers.exec` 是惰性求值且完全兼容 **Configuration Cache** 的写法。
 
----
+这是概念示例；AndroidComponentsExtension 的泛型参数和注册方式应按所用 AGP 版本核对。不要将该片段当作所有 AGP 版本都可直接复制的通用实现。
 
-## 4. 实战案例 4：大图资源拦截插件（防止未压缩图片合入）
+## 6. Variant API 的职责
 
-**痛点**：开发偶尔会把设计师给的几 MB 原始 PNG/JPG 直接放进 `res/drawable`，导致 APK 体积暴涨。
-**方案**：编写一个资源体积检查插件，在 `preBuild` 之前扫描所有 `res/` 目录，超过阈值（如 200KB）直接报错拦截。
+- `beforeVariants`：在 Variant 创建前调整是否启用及受支持的构建选项。
+- `onVariants`：在 Variant 模型可用后注册与该变体相关的逻辑。
+- Sources API：访问或扩展受支持的源码集合。
+- Artifacts API：以受支持方式消费或变换构建产物。
 
-```kotlin
-import org.gradle.api.DefaultTask
-import org.gradle.api.GradleException
-import org.gradle.api.Plugin
-import org.gradle.api.Project
-import org.gradle.api.file.ConfigurableFileCollection
-import org.gradle.api.provider.Property
-import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputFiles
-import org.gradle.api.tasks.TaskAction
+具体能力随 AGP 版本演进，开发插件时应查看当前目标版本的官方 API 文档。
 
-interface ImageCheckExtension {
-    val maxSizeKb: Property<Long>
-}
+## 7. 不要依赖内部 API
 
-abstract class CheckLargeImagesTask : DefaultTask() {
-    @get:InputFiles
-    abstract val resDirs: ConfigurableFileCollection
+以下做法风险较高：
+- 导入 `com.android.build.gradle.internal.*`。
+- 强转到 AGP internal output 实现类。
+- 通过字符串拼接猜测内部任务名。
+- 反射修改 AGP 内部对象。
+- 在多个 AGP 版本中没有测试就宣称兼容。
 
-    @get:Input
-    abstract val maxSizeKb: Property<Long>
+内部实现变化可能导致插件在升级后失效。公开 API 不意味着永远不变，但有明确兼容承诺和迁移文档。
 
-    @TaskAction
-    fun check() {
-        val limitBytes = maxSizeKb.get() * 1024
-        val oversized = mutableListOf<String>()
-        val imageExts = setOf("png", "jpg", "jpeg", "webp")
+## 8. 实验与验收
 
-        resDirs.files.filter { it.exists() }.forEach { dir ->
-            dir.walkTopDown()
-                .filter { it.isFile && it.extension.lowercase() in imageExts }
-                .forEach { file ->
-                    if (file.length() > limitBytes) {
-                        oversized += "${file.name} (${file.length() / 1024} KB)"
-                    }
-                }
-        }
+1. 创建一个只输出插件配置值的 Gradle 插件。
+2. 加入 Extension，并通过 Property 配置 channel。
+3. 在 Android 项目中注册插件。
+4. 使用公开 Variant API 打印实际启用的 Variant。
+5. 检查代码中是否引用 AGP internal 包。
 
-        if (oversized.isNotEmpty()) {
-            throw GradleException(
-                "发现超过 ${maxSizeKb.get()} KB 的图片资源，请压缩或转为 WebP：\n" +
-                    oversized.joinToString("\n") { " - $it" }
-            )
-        }
-        println("图片资源体积检查通过（阈值 <= ${maxSizeKb.get()} KB）。")
-    }
-}
-
-class ImageCheckPlugin : Plugin<Project> {
-    override fun apply(project: Project) {
-        val ext = project.extensions.create("imageCheck", ImageCheckExtension::class.java)
-        ext.maxSizeKb.convention(200L)
-
-        val checkTask = project.tasks.register("checkLargeImages", CheckLargeImagesTask::class.java) {
-            group = "verification"
-            maxSizeKb.set(ext.maxSizeKb)
-            resDirs.from(project.layout.projectDirectory.dir("src/main/res"))
-        }
-
-        // 挂载到 preBuild，每次构建自动检查
-        project.tasks.matching { it.name == "preBuild" }.configureEach {
-            dependsOn(checkTask)
-        }
-    }
-}
-```
-在 `app/build.gradle.kts` 中启用并自定义阈值：
-```kotlin
-apply<ImageCheckPlugin>()
-configure<ImageCheckExtension> {
-    maxSizeKb.set(150L) // 严格限制为 150KB
-}
-```
-
----
-
-## 5. 实战案例 5：构建耗时统计与慢 Task 告警插件
-
-**痛点**：团队平时不注意，某天突然发现编译变慢了，但不知道是哪个 Task 导致的。
-**方案**：使用 `BuildEventsListenerRegistry`（兼容 Configuration Cache）统计每个 Task 的耗时，构建结束时自动打印 **Top 5 最慢 Task**。
-
-```kotlin
-import org.gradle.api.Plugin
-import org.gradle.api.Project
-import org.gradle.api.services.BuildService
-import org.gradle.api.services.BuildServiceParameters
-import org.gradle.build.event.BuildEventsListenerRegistry
-import org.gradle.tooling.events.FinishEvent
-import org.gradle.tooling.events.OperationCompletionListener
-import org.gradle.tooling.events.task.TaskFinishEvent
-import java.util.concurrent.ConcurrentHashMap
-import javax.inject.Inject
-
-abstract class BuildTimeService : BuildService<BuildServiceParameters.None>,
-    OperationCompletionListener, AutoCloseable {
-
-    private val taskTimes = ConcurrentHashMap<String, Long>()
-
-    override fun onFinish(event: FinishEvent) {
-        if (event is TaskFinishEvent) {
-            val durationMs = event.result.endTime - event.result.startTime
-            if (durationMs > 100) { // 只记录超过 100ms 的 Task
-                taskTimes[event.descriptor.taskPath] = durationMs
-            }
-        }
-    }
-
-    override fun close() {
-        if (taskTimes.isEmpty()) return
-        println("\n========== 本次构建最慢 Task Top 5 ==========")
-        taskTimes.entries
-            .sortedByDescending { it.value }
-            .take(5)
-            .forEachIndexed { index, (path, ms) ->
-                println("${index + 1}. $path : ${"%.2f".format(ms / 1000.0)} s")
-            }
-        println("=============================================\n")
-    }
-}
-
-abstract class BuildTimePlugin @Inject constructor(
-    private val listenerRegistry: BuildEventsListenerRegistry
-) : Plugin<Project> {
-    override fun apply(project: Project) {
-        val serviceProvider = project.gradle.sharedServices.registerIfAbsent(
-            "buildTimeService",
-            BuildTimeService::class.java
-        ) {}
-        listenerRegistry.onTaskCompletion(serviceProvider)
-    }
-}
-```
-在根项目 `build.gradle.kts` 中应用 `apply<BuildTimePlugin>()`，每次构建结束后都会自动在控制台输出最慢的 5 个 Task，方便日常监控构建性能。
-
+**验收标准：** 能区分 Gradle API 与 AGP API，能创建 Extension，并能解释公开 API 与内部 API 的维护风险。
