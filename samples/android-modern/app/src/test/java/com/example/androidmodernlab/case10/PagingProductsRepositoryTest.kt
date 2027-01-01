@@ -1,7 +1,6 @@
 package com.example.androidmodernlab.case10
 
 import androidx.paging.testing.asSnapshot
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -9,8 +8,7 @@ import org.junit.Test
 class PagingProductsRepositoryTest {
     @Test
     fun loadsItemsAcrossPages() = runTest {
-        val firstPage = PagingProductsRepository().products().first()
-        val snapshot = firstPage.asSnapshot {
+        val snapshot = PagingProductsRepository().products().asSnapshot {
             scrollTo(index = 56)
         }
 
