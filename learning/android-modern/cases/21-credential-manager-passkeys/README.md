@@ -151,3 +151,18 @@ suspend fun requestPasskeyCredential(
 首页点击 `21 Passkeys`。页面接收服务器生成的 WebAuthn request JSON，交给 Credential Manager 的 GetPublicKeyCredentialOption；成功时展示 authenticationResponseJson，应用必须将其发回依赖方服务器验证 challenge、origin、RP ID、签名和用户状态。
 
 此示例不生成伪造 challenge，也不内置生产凭据。需要真实后端、正确配置的 relying party domain / Digital Asset Links，以及设备上可用的 passkey。没有这些条件时，API 返回错误是预期结果。不要把客户端返回成功当作登录已验证。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+客户端从服务端取得一次性 WebAuthn request JSON，调用 Credential Manager 获取凭据响应，再将 response 原样交回服务端验证。
+
+### Complete
+补齐取消/无凭据/Provider 不可用/网络失败/challenge 过期/服务端拒绝路径；服务端验证 challenge、签名、RP ID、origin、credential ID 与用户绑定。客户端不能自行宣布业务登录成功。
+
+### Wrong → Fixed：把 Credential Manager 成功当作登录成功
+**触发：** 系统凭据 UI 返回 PublicKeyCredential。**错误：** 客户端直接设置 SignedIn，而未让依赖方服务器验证响应。**根因：** 混淆“用户完成本地凭据操作”和“服务器确认身份”。**修复：** 将 authenticationResponseJson 发回服务端，由成熟 WebAuthn 库验证 challenge、签名、RP ID、origin 与凭据状态，成功后由服务器签发会话。**防回归：** Fake 服务端测试拒绝过期/重复 challenge、错误签名和 origin；设备测试覆盖取消和无凭据。
+
+### 测试与实验
+入口：Sample Lab「21 Passkeys」。自动化：当前请求输入校验单元测试只覆盖客户端输入边界，不验证真实 WebAuthn 服务端认证。手工需要测试 RP 服务端、Digital Asset Links、凭据提供方和真实设备。重置：服务端废弃 challenge 并重新请求。禁止将客户端返回 JSON 或系统 UI 成功写成认证通过证据。
