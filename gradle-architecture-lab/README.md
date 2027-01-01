@@ -5,10 +5,10 @@
 ## 环境要求
 
 - JDK 17
-- Gradle 9.2.1（本实验基线；升级前先核对 Gradle / JDK 兼容矩阵）
+- Gradle 9.9.4（本实验基线；升级前先核对 Gradle / JDK 兼容矩阵）
 - 可访问 Maven Central 的网络（首次下载 JUnit 依赖时需要）
 
-本仓库首阶段通过 CI 安装固定版本 Gradle。你本机若尚未安装 Gradle，可先安装 Gradle 9.2.1。下一阶段会把 Wrapper 纳入实验，并学习 distribution checksum。
+本仓库首阶段通过 CI 安装固定版本 Gradle。你本机若尚未安装 Gradle，可先安装 Gradle 9.9.4。下一阶段会把 Wrapper 纳入实验，并学习 distribution checksum。
 
 ## 工程结构
 

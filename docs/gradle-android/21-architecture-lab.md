@@ -25,7 +25,7 @@ gradle-architecture-lab/
 
 ## 3. 第一次运行
 
-环境基线：JDK 17、Gradle 9.2.1。此版本是本实验当前锁定的教学基线，不代表所有 Android 项目都应采用该版本。升级前应核对 AGP 与 Gradle 官方兼容要求。
+环境基线：JDK 17、Gradle 9.9.4。此版本是本实验当前锁定的教学基线，不代表所有 Android 项目都应采用该版本。升级前应核对 AGP 与 Gradle 官方兼容要求。
 
 ```bash
 cd gradle-architecture-lab
