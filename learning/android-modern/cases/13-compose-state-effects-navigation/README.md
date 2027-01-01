@@ -139,3 +139,18 @@ key 是 productId：ID 改变时旧协程取消并启动新任务。不要使用
 源码：`samples/android-modern/app/src/main/java/com/example/androidmodernlab/case13/Case13Activity.kt`。
 
 运行验收：增加计数，进入 p-200 详情，再返回首页，确认计数仍为 1；进入页面时显示 Snackbar。Case13ComposeTest 覆盖状态保存和导航往返。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+将 Screen 写成只接收 state 与 callbacks 的无状态 Composable；Route 负责收集 ViewModel 状态，导航由明确用户动作或受控状态触发。
+
+### Complete
+补齐 remember/rememberSaveable/ViewModel 边界、Effect key、DisposableEffect 清理、导航重复消费与旋转恢复验证。
+
+### Wrong → Fixed：使用不稳定 LaunchedEffect key
+**触发：** key 每次重组都变化（例如临时对象或随机值）。**错误：** Effect 反复取消并重启，可能重复加载或重复显示 Snackbar。**根因：** key 没有表达副作用真正依赖的输入。**修复：** 使用稳定业务 ID；纯用户点击动作通过回调触发，不要用 Effect 模拟点击。**防回归：** Case13ComposeTest 验证状态保存与导航往返；额外检查参数变化时旧任务取消。若 CI 只编译 AndroidTest 源码，不得称 UI 测试已执行。
+
+### 测试与实验
+入口：Sample Lab「13 Compose Nav」。自动化源码：Case13ComposeTest；源码编译与模拟器执行是两种证据。模拟器执行命令：connectedDebugAndroidTest（需可用设备/模拟器）。手工检查计数保存、Snackbar 与 Home/Detail 返回。
