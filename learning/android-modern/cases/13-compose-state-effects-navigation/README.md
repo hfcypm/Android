@@ -1,53 +1,132 @@
 > Android Modern · 案例 13 · 基础
 >
-> **内容状态：Guide（讲义已整理）**。是否已实现、运行和测试，请以本案例的实操记录为准。
+> **内容状态：Guide（详细讲义）**。本课重点是状态所有权与副作用生命周期。
 
 # 案例 13：Compose 状态提升、Effect 与导航
 
-### 1. 要解决的问题
-状态放在 Composable 内会丢失；副作用可能因重组重复执行。
+## 0. 学习目标
 
-### 2. 核心心智模型
-remember 是组合期状态；rememberSaveable 保存轻量 UI 状态；ViewModel 管业务状态；Effect 绑定副作用生命周期。
+掌握 Compose 状态放在哪里、如何向上提升、如何保存、何时使用 ViewModel，以及 LaunchedEffect、DisposableEffect、SideEffect 的区别。最终能避免重组时重复执行副作用。
 
-### 3. 分步实施
-1. 拆 stateless UI
-2. Route 连接 ViewModel
-3. 选状态所有者
-4. 选择 Effect
-5. 处理一次性导航事件。
+## 1. 状态所有权
 
-### 4. 核心代码
-```kotlin
-@Composable fun LoginRoute(vm: LoginViewModel = hiltViewModel()) {
- val state by vm.uiState.collectAsStateWithLifecycle()
- LoginScreen(state, onSubmit = vm::submit)
+- remember：在当前 Composition 中记忆对象；离开组合后通常丢失。
+- rememberSaveable：通过 SavedStateRegistry 保存可保存的轻量 UI 状态。
+- ViewModel：保存页面/业务状态，跨配置变化保留。
+- Room/DataStore：持久化业务数据和偏好。
+
+不要把 rememberSaveable 当数据库，也不要把所有输入框状态都强行放进 ViewModel。状态应放在“所有需要读取和修改它的 UI 的最低共同祖先”。
+
+## 2. 状态提升（State Hoisting）
+
+~~~kotlin
+@Composable
+fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        label = { Text("搜索商品") }
+    )
 }
-```
+~~~
 
-**代码理解：** 谁创建和持有关键对象？它在哪个线程/协程执行？生命周期结束、请求取消或发生异常时会怎样？
+SearchField 不持有自己的 query；调用方提供当前值和更新回调。这样组件可预测、可测试，也能被多个页面复用。
 
-### 5. 独立练习
-登录表单旋转保留输入；重复点击只提交一次；成功只导航一次。
+## 3. Route 与 Screen 分离
 
-### 6. 运行与测试验证
-验证重组不重复请求、Effect key 和恢复状态。
+~~~kotlin
+@Composable
+fun ProductRoute(viewModel: ProductViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ProductScreen(
+        state = state,
+        onRefresh = viewModel::refresh,
+        onProductClick = viewModel::selectProduct
+    )
+}
 
-### 7. 常见错误
-LaunchedEffect 不是通用事件总线；避免随机 key。
+@Composable
+fun ProductScreen(
+    state: ProductUiState,
+    onRefresh: () -> Unit,
+    onProductClick: (String) -> Unit
+) {
+    // 纯 UI：根据 state 绘制页面，回调向上报告用户动作
+}
+~~~
 
-### 8. 验收清单
-- [ ] 能用自己的话解释本课解决的问题和核心概念。
-- [ ] 能从空白文件按步骤完成最小实现。
-- [ ] 能处理至少一个失败、取消、重建或边界场景。
-- [ ] 有自动化测试或可重复的运行验证记录。
-- [ ] 能说明如何在现有 Java/XML 工程中渐进引入。
+Route 连接 ViewModel、导航和生命周期；Screen 尽量只接受状态和回调，方便 Preview 和测试。
 
-### 9. 小测验
-rememberSaveable 与 ViewModel 保存什么？
+## 4. Effect API 选择
 
----
+| API | 何时使用 | 典型场景 |
+|---|---|---|
+| LaunchedEffect(key) | 进入组合或 key 变化时启动协程，离开/换 key 时取消 | 根据参数加载一次 UI 相关数据、动画 |
+| rememberCoroutineScope | 在点击等回调中启动组合范围协程 | Snackbar、滚动动画 |
+| DisposableEffect(key) | 注册资源并在离开/换 key 时清理 | 生命周期观察者、监听器 |
+| SideEffect | 成功提交重组后同步非 Compose 对象 | 更新分析 SDK 的轻量属性 |
+| produceState | 将外部异步来源转为 Compose State | callback API 适配 |
+| derivedStateOf | 派生状态变化频率低于输入时减少无用更新 | 滚动阈值判断 |
 
----
+不要因为 API 名称相似就互换使用；先明确副作用的启动条件、取消条件和清理动作。
+
+## 5. LaunchedEffect 示例
+
+~~~kotlin
+@Composable
+fun ProductDetail(productId: String, viewModel: ProductViewModel) {
+    LaunchedEffect(productId) {
+        viewModel.load(productId)
+    }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ProductDetailScreen(state)
+}
+~~~
+
+key 是 productId：ID 改变时旧协程取消并启动新任务。不要使用每次重组都会变化的随机 key。若数据加载本来由 ViewModel 根据 route 参数驱动，应避免 Route 和 ViewModel 两边重复发起同一请求。
+
+## 6. 导航与一次性事件
+
+导航属于副作用，不应在普通 Composable 每次执行时直接调用。可以由用户点击回调触发 NavController.navigate；若 ViewModel 产生导航意图，需要考虑重组、生命周期、重复消费与进程恢复。
+
+不要把 replay=0 的 SharedFlow 当作必达队列。更稳妥的设计通常是：
+- 由 UI 用户动作直接调用导航回调；或
+- 将需要恢复的目标表达为可观察状态，并在导航完成后显式更新状态。
+具体方案取决于产品要求，避免“一次性事件”抽象过度复杂。
+
+## 7. 常见错误
+
+- 把所有状态都放在 ViewModel，导致简单输入框也过度耦合。
+- 把业务状态放在 remember，旋转后丢失。
+- 在 Composable 函数体直接执行导航或请求。
+- LaunchedEffect 使用不稳定 key。
+- DisposableEffect 注册监听却忘记 onDispose。
+- SideEffect 中执行耗时操作。
+- Route 和 ViewModel 重复加载同一数据。
+- 事件在无订阅者时丢失，却误以为 SharedFlow 一定送达。
+
+## 8. 实操步骤
+
+1. 实现无状态 SearchField。
+2. 在 Screen 上层持有 query。
+3. 把可恢复的输入状态改为 rememberSaveable。
+4. 将商品列表业务状态放入 ViewModel。
+5. 使用 Route 收集 StateFlow。
+6. 为真正依赖 productId 的副作用选择 LaunchedEffect(key)。
+7. 给监听器增加 DisposableEffect 清理。
+8. 测试旋转、参数变化、快速导航和重复点击。
+
+## 9. 测试与验收
+
+- UI 测试：输入值、点击回调和状态渲染。
+- 重组测试：父状态变化不重复提交请求。
+- Effect 测试：key 变化时旧任务取消。
+- 生命周期测试：页面离开时监听器释放。
+- 验收：能解释 remember/rememberSaveable/ViewModel 的边界，并能为一个 Effect 说明其 key 与清理时机。
+
+练习：登录表单旋转后保留输入；重复点击只提交一次；成功后只导航一次。思考：一个 Snackbar 显示失败后旋转屏幕，你希望它再次显示吗？这个产品决策如何影响状态建模？
 
 [上一案例](../12-jetpack-compose/README.md) · [下一案例](../14-view-compose-interop/README.md)
