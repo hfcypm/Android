@@ -2,7 +2,7 @@ package com.example.androidmodernlab.case11
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import androidx.work.TestListenableWorkerBuilder
+import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.workDataOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
