@@ -14,7 +14,7 @@
 - [学习手册](learning/android-modern/study-guide.md)
 - [架构决策](learning/android-modern/architecture-decisions.md)
 - [存量迁移](learning/android-modern/migration-playbook.md)
-- [19 个详细案例](learning/android-modern/cases/README.md)
+- [22 个案例](learning/android-modern/cases/README.md)
 - [综合实战 Lab](learning/android-modern/lab/README.md)
 
 ## 统一规则
