@@ -1,6 +1,6 @@
 # Android Gradle 从入门到实战指南
 
-本仓库整理了一套循序渐进的 Android Gradle 学习与实战文档，涵盖从基础概念、依赖管理、多渠道打包到约定插件（Convention Plugins）、AGP Variant API 及构建性能优化的完整路径。
+本仓库整理了一套循序渐进的 Android Gradle 学习与实战文档，涵盖从基础概念、依赖管理、多渠道打包到约定插件（Convention Plugins）、AGP Variant API、构建性能优化，以及测试、R8 和安全发布的完整路径。
 
 ## 文档目录
 
@@ -26,3 +26,14 @@
    - Manifest 敏感权限合规模检插件
    - AGP 8.x `AsmClassVisitorFactory` 字节码插桩
    - GitHub Actions 自动化构建与缓存配置
+8. [08. 质量保障篇：测试、R8 混淆、依赖锁定与安全发布](docs/gradle-android/08-quality-testing-r8-and-release.md)
+   - 单元测试、仪器测试与 Android Lint
+   - R8 启用验证、mapping.txt 归档与 Retrace
+   - Dependency Locking、Dependency Verification 与 Java Toolchain
+   - CI Release 质量门禁与安全签名
+
+## 推荐学习顺序
+
+先完成 01–03，建立 Gradle 配置、依赖和变体的基础；再学习 04–05，理解多模块工程和构建逻辑复用；随后学习 06–07，掌握性能分析与自动化；最后通过 08 把测试、混淆、依赖供应链和发布质量串成完整流程。
+
+每篇文档都应结合自己的 Android 工程执行命令、查看 Task 输出和检查构建产物。示例中的 AGP、Gradle、Kotlin 和 JDK 版本需要与实际项目兼容，不要不加判断地复制版本号或旧 API。
