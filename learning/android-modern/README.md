@@ -37,9 +37,11 @@
 
 ## 可运行案例与学习验收
 
-- [可运行案例实验室](sample-lab.md)：案例 01–04 的源码入口、运行命令和手工验证矩阵。
+- [可运行案例实验室](sample-lab.md)：案例 01–22 的源码入口、运行命令和手工验证矩阵。
 - [版本兼容矩阵](compatibility-matrix.md)：记录 Sample Lab 的 JDK/Gradle/AGP/Kotlin/SDK 基线。
 - [案例实现路线](implementation-roadmap.md)：05–22 的分批实现边界与交付条件。
+- [统一交付与验收标准](case-standard.md)：每个案例必须具备的基础实现、完整实现、错误演示、测试与独立实验要求。
+- [22 Case 标准化差距审计](case-standardization-audit.md)：以 main 基线记录每个案例当前测试级别、设备依赖和下一步补齐事项。
 - [个人学习进度记录](practice-tracker.md)：只有学习者本人完成并留存证据后才更新。
 
 ## 学习阶段

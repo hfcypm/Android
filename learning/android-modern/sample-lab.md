@@ -1,5 +1,8 @@
 # Android Modern 可运行案例实验室
 
+- [统一交付与验收标准](case-standard.md)：定义每个 Case 的基础实现、完整实现、Wrong → Fixed、测试分级和独立入口要求。
+- [22 Case 标准化差距审计](case-standardization-audit.md)：记录当前自动化/手工验证边界和分批改进顺序。
+
 本目录对应的课程文档位于 `learning/android-modern/cases/`；可运行代码位于仓库根目录 `samples/android-modern/`。两者分开维护：课程负责解释原理，Sample 负责提供可启动、可调试、可测试的最小实现。
 
 ## 当前实现范围
