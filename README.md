@@ -43,6 +43,7 @@
 18. [Gradle、AGP、JDK 与 Kotlin 版本治理](docs/gradle-android/18-toolchain-version-governance.md)
 19. [构建诊断、日志与性能分析](docs/gradle-android/19-build-diagnostics.md)
 20. [构建安全、可复现构建与供应链治理](docs/gradle-android/20-build-security-and-reproducibility.md)
+21. [Gradle Architecture Lab：贯穿式实战工程](docs/gradle-android/21-architecture-lab.md)
 
 ## 推荐学习路径
 
@@ -51,27 +52,11 @@
 - 原理：09–13，理解 Gradle 的模型和依赖解析。
 - 插件：14–17，能够实现可测试、可维护的构建逻辑。
 - 架构：18–20，建立版本、诊断、安全和供应链治理能力。
+- 实战：21，在独立 Lab 中验证任务、插件、缓存和多模块设计，再逐步迁移到 Android 工程。
 
 ## 贯穿式实验工程
 
-建议在独立练习仓库建立如下结构，并随着课程逐步扩展：
-
-```text
-gradle-architecture-lab/
-├── app/
-├── core/
-│   ├── common/
-│   ├── network/
-│   └── database/
-├── feature/
-│   ├── home/
-│   └── profile/
-├── build-logic/
-├── gradle/
-│   └── libs.versions.toml
-├── settings.gradle.kts
-└── build.gradle.kts
-```
+课程配套工程位于 [gradle-architecture-lab](gradle-architecture-lab/README.md)。它先以轻量 JVM 多模块工程验证 Gradle 核心机制，再逐步加入 Android App / Library、Variant、R8 和 Release 流程。
 
 每章至少完成一个实验：运行命令、观察输出、检查产物，并记录结果。不要直接把示例版本号复制到真实项目；先核对 Gradle、AGP、Kotlin 和 JDK 的兼容矩阵。
 

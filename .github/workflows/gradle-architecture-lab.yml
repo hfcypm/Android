@@ -1,0 +1,56 @@
+name: Gradle Architecture Lab
+
+on:
+  pull_request:
+    paths:
+      - "gradle-architecture-lab/**"
+      - ".github/workflows/gradle-architecture-lab.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "gradle-architecture-lab/**"
+      - ".github/workflows/gradle-architecture-lab.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gradle-lab-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.4"
+
+      - name: Verify lab
+        working-directory: gradle-architecture-lab
+        run: gradle build --configuration-cache --build-cache
+
+      - name: Run sample application
+        working-directory: gradle-architecture-lab
+        run: gradle :app:run --configuration-cache
+
+      - name: Generate build metadata
+        working-directory: gradle-architecture-lab
+        run: gradle :app:generateBuildInfo --configuration-cache
+
+      - name: Upload generated metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-lab-build-info
+          path: gradle-architecture-lab/app/build/generated/build-info.txt
