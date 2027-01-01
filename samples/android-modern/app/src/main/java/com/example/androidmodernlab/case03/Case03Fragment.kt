@@ -9,13 +9,14 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.fragment.app.viewModels
 import com.example.androidmodernlab.databinding.FragmentCase03Binding
 import kotlinx.coroutines.launch
 
 class Case03Fragment : Fragment() {
     private var _binding: FragmentCase03Binding? = null
     private val binding get() = checkNotNull(_binding)
-    private val viewModel: Case03ViewModel by viewModels()
+    private val viewModel: Case03ViewModel by viewModels { Case03ViewModelFactory(DemoGreetingRepository()) }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentCase03Binding.inflate(inflater, container, false)
