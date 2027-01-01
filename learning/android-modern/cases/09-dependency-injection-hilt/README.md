@@ -187,3 +187,18 @@ ProductFragment
 ### 12.2 依赖注入边界
 
 Hilt 负责对象创建与生命周期 Scope，不会自动设计 Repository 的职责，也不会自动处理网络错误。SingletonComponent 适合应用级共享对象；ViewModel 的生命周期仍由 ViewModelStore 管理。不要为了使用 Hilt 而把所有对象都标记为 Singleton。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+通过构造器注入让 ViewModel 依赖 Repository；用 @Binds 绑定接口实现，用 @Provides 创建 Retrofit/OkHttp 等第三方对象。
+
+### Complete
+补齐 Application/AndroidEntryPoint 接入、ViewModel 注入、Scope 生命周期审查、Fake 替换和构建期依赖图验证。不要将所有对象机械标记为 Singleton。
+
+### Wrong → Fixed：把页面对象绑定到 SingletonComponent
+**触发：** 应用级对象持有 Activity、Fragment、View 或页面状态。**错误：** 页面对象可能被应用级实例长期持有，造成泄漏或跨页面状态污染。**根因：** 把 Scope 理解为“越长越好”。**修复：** UI 状态归 ViewModel；Activity/Fragment 依赖使用匹配的 Component；应用级单例只持有可安全共享的非 UI 依赖。**防回归：** 检查依赖图与 Scope，并运行 ViewModel Fake Repository 测试及 Hilt 编译验证。
+
+### 测试与实验
+入口：Sample Lab「09 Hilt」。自动化：gradle :app:testDebugUnitTest 验证 ViewModel 可替换 Fake；Gradle 构建验证 Hilt 依赖图。手工点击 Load injected repository。重置：重新进入页面。构建通过只证明依赖图可生成，不证明 Scope 设计一定正确。
