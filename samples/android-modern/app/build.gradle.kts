@@ -5,6 +5,7 @@ plugins {
     id("com.google.dagger.hilt.android")
 }
 kapt {
+    correctErrorTypes = true
     arguments {
         arg("room.schemaLocation", "$projectDir/schemas")
     }
@@ -46,7 +47,6 @@ dependencies {
     kapt("androidx.room:room-compiler:2.7.2")
     kapt("com.google.dagger:hilt-compiler:2.57.1")
     kaptTest("androidx.room:room-compiler:2.7.2")
-    kapt { correctErrorTypes = true }
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
