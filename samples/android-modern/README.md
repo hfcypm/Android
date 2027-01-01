@@ -1,6 +1,6 @@
 # Android Modern Sample Lab
 
-This standalone Android project currently contains runnable implementations for cases 01–08.
+This standalone Android project currently contains runnable implementations for cases 01–09.
 
 - Course entry: [Android Modern overview](../../learning/android-modern/README.md)
 - Sample instructions: [Runnable sample lab](../../learning/android-modern/sample-lab.md)
@@ -18,7 +18,8 @@ Open this directory in Android Studio, or run `gradle :app:testDebugUnitTest :ap
 - Case 06: Room Entity/DAO/Database, Flow-backed Repository, schema migration, and Robolectric tests.
 - Case 07: Preferences DataStore, Repository, lifecycle-aware state collection, and persistence tests.
 - Case 08: Navigation host, list/detail destinations, stable ID arguments, deep-link declaration, and route validation tests.
+- Case 09: Hilt application setup, dependency module, Hilt ViewModel, and fake-repository behavior test.
 
 Case 04 uses deterministic fake data. Enter `Kotlin` to see a matching result; enter `error` to exercise the error state. The automated tests cover success, failure, and cancellation of an outdated query.
 
-Cases 09–22 remain Guide until their runnable implementations and tests are added. See the implementation batches in [the Sample Lab guide](../../learning/android-modern/sample-lab.md). A guide or code snippet is not counted as an implemented sample.
+Cases 10–22 remain Guide until their runnable implementations and tests are added. See the implementation batches in [the Sample Lab guide](../../learning/android-modern/sample-lab.md). A guide or code snippet is not counted as an implemented sample.
