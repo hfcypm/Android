@@ -130,3 +130,12 @@ key 是 productId：ID 改变时旧协程取消并启动新任务。不要使用
 练习：登录表单旋转后保留输入；重复点击只提交一次；成功后只导航一次。思考：一个 Snackbar 显示失败后旋转屏幕，你希望它再次显示吗？这个产品决策如何影响状态建模？
 
 [上一案例](../12-jetpack-compose/README.md) · [下一案例](../14-view-compose-interop/README.md)
+
+
+## 12. Sample Lab：Compose 状态、Effect 与导航实战
+
+首页点击 \`13 Compose Nav\`。首页使用 rememberSaveable 保存计数，LaunchedEffect 触发 Snackbar 一次性副作用，Navigation Compose 管理 Home 与 Detail route。
+
+源码：\`samples/android-modern/app/src/main/java/com/example/androidmodernlab/case13/Case13Activity.kt\`。
+
+运行验收：增加计数，进入 p-200 详情，再返回首页，确认计数仍为 1；进入页面时显示 Snackbar。Case13ComposeTest 覆盖状态保存和导航往返。
