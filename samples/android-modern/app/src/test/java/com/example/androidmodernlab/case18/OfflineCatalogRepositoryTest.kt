@@ -19,24 +19,29 @@ class OfflineCatalogRepositoryTest {
    .allowMainThreadQueries().build()
  }
  @After fun tearDown() { if (database.isOpen) database.close() }
+ private fun repository(fetch: suspend () -> List<ProductEntity> = {
+  listOf(ProductEntity("offline-1", "Offline-first keyboard", category = "accessories"),
+   ProductEntity("offline-2", "Offline-first tablet", category = "devices"),
+   ProductEntity("offline-3", "Offline-first dock", category = "accessories"))
+ }) = OfflineCatalogRepository(database, database.productDao(), fetch)
  @Test fun refreshReplacesCompleteSnapshotInRoomTransaction() = runBlocking<Unit> {
-  val repository = OfflineCatalogRepository(database.productDao())
-  repository.refresh(database)
-  val rows = repository.observeCatalog().first()
+  val repo = repository()
+  repo.refresh()
+  val rows = repo.observeCatalog().first()
   assertEquals(3, rows.size)
   assertEquals(setOf("Offline-first keyboard", "Offline-first tablet", "Offline-first dock"), rows.map { it.title }.toSet())
  }
  @Test fun failedFetchKeepsPreviouslyCachedRows() = runBlocking<Unit> {
   val dao = database.productDao()
   dao.upsertProducts(listOf(ProductEntity("cached", "Cached row", category = "local")))
-  val repository = OfflineCatalogRepository(dao) { error("simulated offline failure") }
-  runCatching { repository.refresh(database) }
-  assertEquals(listOf("Cached row"), repository.observeCatalog().first().map { it.title })
+  val repo = repository { error("simulated offline failure") }
+  runCatching { repo.refresh() }
+  assertEquals(listOf("Cached row"), repo.observeCatalog().first().map { it.title })
  }
- @Test fun resetClearsOnlyTheRepositoryDatabase() = runBlocking<Unit> {
-  val repository = OfflineCatalogRepository(database.productDao())
-  repository.refresh(database)
-  repository.reset()
-  assertTrue(repository.observeCatalog().first().isEmpty())
+ @Test fun resetClearsRepositoryDatabase() = runBlocking<Unit> {
+  val repo = repository()
+  repo.refresh()
+  repo.reset()
+  assertTrue(repo.observeCatalog().first().isEmpty())
  }
 }
