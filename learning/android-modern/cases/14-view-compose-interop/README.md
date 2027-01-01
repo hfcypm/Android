@@ -136,3 +136,18 @@ Java Fragment 可通过 ViewBinding/普通 findViewById 获取 ComposeView，再
 - `samples/android-modern/app/src/main/res/layout/activity_case14_interop.xml`
 
 关键点：ComposeView 使用 `DisposeOnViewTreeLifecycleDestroyed`，让 Composition 在 View Tree Lifecycle 结束时释放。实际项目可以按页面或组件逐步迁移，不必一次性重写整个 Activity。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+在 XML/Fragment 中使用 ComposeView，设置与 ViewTreeLifecycleOwner 匹配的 ViewCompositionStrategy；Compose 中使用 AndroidView 包装旧控件。
+
+### Complete
+补齐 Fragment View 重建、监听器释放、单一状态来源、Insets/主题/无障碍和反复进入退出检查。
+
+### Wrong → Fixed：Composition 生命周期长于 Fragment View
+**触发：** Fragment View 销毁但 ComposeView Composition 未按 View 生命周期释放。**错误：** 旧 Composition 可能继续持有 View/Activity 引用。**根因：** 没有设置合适的 Composition disposal strategy。**修复：** 使用 DisposeOnViewTreeLifecycleDestroyed 等适配宿主的策略；AndroidView.update 只更新现有 View，不重复创建或注册不可清理监听器。**防回归：** 反复进入/退出与旋转检查；内存分析可作为设备级补充证据。
+
+### 测试与实验
+入口：Sample Lab「14 Interop」。当前自动化证据需以专属测试源码/CI 实际执行为准；没有测试时明确记录手工验证，不把 Activity 可启动等同生命周期回归测试。手工检查 XML TextView 与 Compose/AndroidView 按钮双向交互、旋转及返回。重置：重新进入页面。
