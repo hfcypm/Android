@@ -32,20 +32,26 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.9.4"
 
-      - name: Verify lab
+      - name: Verify all lab modules
         working-directory: gradle-architecture-lab
         run: gradle build --configuration-cache --build-cache
 
-      - name: Run sample application
+      - name: Run JVM sample application
         working-directory: gradle-architecture-lab
         run: gradle :app:run --configuration-cache
 
-      - name: Generate build metadata
+      - name: Generate JVM build metadata
         working-directory: gradle-architecture-lab
         run: gradle :app:generateBuildInfo --configuration-cache
 
