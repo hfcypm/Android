@@ -57,7 +57,7 @@ class ProductSearchViewModelTest {
             }
         }
         val viewModel = ProductSearchViewModel(repository)
-        val collection = backgroundScope.launch { viewModel.uiState.collect() }
+        val collection = backgroundScope.launch { viewModel.uiState.collect { } }
 
         advanceUntilIdle()
         viewModel.onQueryChanged("anything")
@@ -81,7 +81,7 @@ class ProductSearchViewModelTest {
             }
         }
         val viewModel = ProductSearchViewModel(repository)
-        val collection = backgroundScope.launch { viewModel.uiState.collect() }
+        val collection = backgroundScope.launch { viewModel.uiState.collect { } }
 
         advanceUntilIdle()
         viewModel.onQueryChanged("old")
