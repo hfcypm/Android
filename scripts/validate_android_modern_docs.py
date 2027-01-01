@@ -30,6 +30,14 @@ for number, slug in enumerate(SLUGS, 1):
     if ("统一实验交付：基础版、完整实现与 Wrong → Fixed" not in content
             and "标准化实验：Minimum / Complete / Wrong → Fixed" not in content):
         errors.append(f"Case {number:02d} missing standardized teaching workflow")
+    if ("Minimum" not in content and "基础实现" not in content):
+        errors.append(f"Case {number:02d} missing Minimum implementation")
+    if ("Complete" not in content and "完整实现" not in content):
+        errors.append(f"Case {number:02d} missing Complete implementation")
+    if "Wrong" not in content or "Fixed" not in content:
+        errors.append(f"Case {number:02d} missing Wrong → Fixed example")
+    if "测试与实验" not in content:
+        errors.append(f"Case {number:02d} missing test and experiment evidence")
 
 audit_path = ANDROID / "case-standardization-audit.md"
 if audit_path.is_file():
