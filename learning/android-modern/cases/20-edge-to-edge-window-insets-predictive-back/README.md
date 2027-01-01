@@ -122,6 +122,6 @@ Predictive Back 让用户在完成返回手势前预览返回结果。它是一�
 
 ## 12. Sample Lab：Edge-to-edge 与返回处理
 
-首页点击 \`20 Insets\`。Activity 调用 \`enableEdgeToEdge()\`，Compose 内容使用 \`WindowInsets.safeDrawing\` 避开系统安全区域；对话框显示时由 BackHandler 优先处理返回操作。
+首页点击 `20 Insets`。Activity 调用 `enableEdgeToEdge()`，Compose 内容使用 `WindowInsets.safeDrawing` 避开系统安全区域；对话框显示时由 BackHandler 优先处理返回操作。
 
 在不同 Android 版本、手势导航/三键导航和横竖屏下手工检查系统栏、内容安全区与返回行为。该示例展示基础边界，不等同于完整的 Predictive Back 进度动画实现。
