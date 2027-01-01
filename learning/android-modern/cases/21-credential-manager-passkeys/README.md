@@ -148,6 +148,6 @@ suspend fun requestPasskeyCredential(
 
 ## 12. Sample Lab：Credential Manager 与 Passkeys
 
-首页点击 \`21 Passkeys\`。页面接收服务器生成的 WebAuthn request JSON，交给 Credential Manager 的 GetPublicKeyCredentialOption；成功时展示 authenticationResponseJson，应用必须将其发回依赖方服务器验证 challenge、origin、RP ID、签名和用户状态。
+首页点击 `21 Passkeys`。页面接收服务器生成的 WebAuthn request JSON，交给 Credential Manager 的 GetPublicKeyCredentialOption；成功时展示 authenticationResponseJson，应用必须将其发回依赖方服务器验证 challenge、origin、RP ID、签名和用户状态。
 
 此示例不生成伪造 challenge，也不内置生产凭据。需要真实后端、正确配置的 relying party domain / Digital Asset Links，以及设备上可用的 passkey。没有这些条件时，API 返回错误是预期结果。不要把客户端返回成功当作登录已验证。
