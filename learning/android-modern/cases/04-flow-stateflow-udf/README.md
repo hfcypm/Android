@@ -219,3 +219,8 @@ repeatOnLifecycle 在生命周期低于 STARTED 时取消收集块，重新达�
 思考：为什么 UDF 不是“所有数据都只能有一个 StateFlow”？在多模块页面中如何划分状态所有权？
 
 [上一案例](../03-coroutines-structured-concurrency/README.md) · [下一案例](../05-retrofit-okhttp-repository/README.md)
+
+
+## 可运行 Sample
+
+本课对应的最小可运行实现位于 [Case 04 源码](https://github.com/hfcypm/Android/tree/main/samples/android-modern/app/src/main/java/com/example/androidmodernlab/case04)。请结合[案例实验室说明](../../sample-lab.md)运行和验收；Sample 是教学实现，不替代本课的独立练习。
