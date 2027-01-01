@@ -32,7 +32,7 @@ class PostsRepositoryTest {
     }
 
     @Test
-    fun getPostMapsTransportDtoToDomainModel() = runBlocking {
+    fun getPostMapsTransportDtoToDomainModel() = runBlocking<Unit> {
         server.enqueue(
             MockResponse()
                 .setResponseCode(200)
@@ -47,7 +47,7 @@ class PostsRepositoryTest {
     }
 
     @Test(expected = retrofit2.HttpException::class)
-    fun serverErrorIsNotSilentlyConvertedToEmptyData() = runBlocking {
+    fun serverErrorIsNotSilentlyConvertedToEmptyData() = runBlocking<Unit> {
         server.enqueue(MockResponse().setResponseCode(500))
         repository.getPost(1)
     }
