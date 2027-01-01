@@ -8,7 +8,7 @@
 |---|---|---|---|
 | 01 | Case 01 按钮 | Fragment View 生命周期、Binding 创建与释放 | 编译 + 人工旋转/切换验证 |
 | 02 | Case 02 输入框 | ViewModel、SavedStateHandle、生命周期收集 | SavedStateHandle 单元测试 |
-| 03 | Case 03 Load 按钮 | viewModelScope、Repository suspend API、取消异常传播 | Fake Repository 单元测试 |
+| 03 | Case 03 Load/Cancel 按钮 | viewModelScope、Repository suspend API、Loading/Success/Error 状态、Job.cancel 与取消异常传播 | Fake Repository 覆盖成功、失败、取消 |
 | 04 | Case 04 Increment/Reset | Action → ViewModel → StateFlow<UiState> → UI | 状态转移单元测试 |
 | 05–22 | 暂无可运行实现 | 按实施路线逐案扩展 | 暂不标记 Implemented/Verified |
 
@@ -60,7 +60,9 @@ gradle :app:testDebugUnitTest
 | 01 | 旋转设备 | Fragment View 重建后按钮仍可用，无旧 View 引用崩溃 |
 | 02 | 输入关键词并旋转设备 | ViewModel 保留当前查询；输入框与状态一致 |
 | 02 | 切换其他案例再返回 | 新 Fragment 实例按新的导航操作创建；不要把此场景误认为 SavedStateHandle 进程恢复测试 |
-| 03 | 点击 Load | 先显示 Loading，随后显示 Repository 返回值 |
+| 03 | 点击 Load | 先显示 Loading，约 1.5 秒后显示 Repository 返回值 |
+| 03 | 点击 Load 后立即点击 Cancel | 任务收到取消，界面恢复 Ready，不显示普通失败状态 |
+| 03 | 点击 Load 后切换到其他案例 | Fragment/ViewModel 退出各自生命周期，旧页面不再更新 UI |
 | 03 | 快速离开页面 | View 订阅随 viewLifecycleOwner 停止；ViewModel 作用域随 ViewModel 生命周期管理 |
 | 04 | 连续点击 Increment，再点击 Reset | UI 始终由完整 UiState 驱动，计数和消息一致 |
 
@@ -90,5 +92,5 @@ CI 使用同一版本基线执行上述任务。CI 成功证明构建和 JVM 单
 
 - 目前仅实现案例 01–04；05–22 仍是 Guide。
 - 示例为教学用途，不是生产级应用模板；未加入 Hilt、Navigation、网络、数据库、签名配置或发布渠道。
-- Case 03 使用短延迟模拟异步 Repository，不代表真实网络实现。
+- Case 03 使用 delay 模拟可取消的异步 Repository，不代表真实网络实现；测试覆盖成功、失败与取消，但不替代真实网络集成测试。
 - Case 04 使用计数器展示 UDF 状态闭环，后续案例 05–10 会把它扩展为真实数据流。
