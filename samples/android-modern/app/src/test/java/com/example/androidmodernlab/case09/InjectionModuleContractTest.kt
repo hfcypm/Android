@@ -15,7 +15,7 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class InjectionModuleContractTest {
+class Case09ViewModelFakeRepositoryTest {
     private val dispatcher = StandardTestDispatcher()
 
     @Before

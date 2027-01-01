@@ -109,7 +109,7 @@ class CouponRuleTest {
 
 案例 Sample 位于 `samples/android-modern/shared-kmp`。commonMain 只包含纯 Kotlin 的 GreetingService；Android app 通过 project dependency 调用它，同时模块配置了 iosArm64 和 iosSimulatorArm64 target。
 
-本示例刻意只共享业务逻辑，不共享 Android View、Activity、Context 或 iOS UI。Android 单元测试验证共享逻辑的输入归一化。iOS target 已配置，但当前 CI 不执行 Apple 平台编译；需要 macOS/Xcode 环境再验证 Native framework 构建。
+本示例刻意只共享业务逻辑，不共享 Android View、Activity、Context 或 iOS UI。共享逻辑测试现已放入 `shared-kmp/src/commonTest`；Android app 的 JVM 测试仍可单独验证 Android 消费端。commonTest 是否在当前 Linux workflow 执行，以 CI 中明确运行的 KMP test task 为准，不把源文件存在当作测试通过。iOS target 已配置，但当前 CI 不执行 Apple 平台编译；需要 macOS/Xcode 环境再验证 Native framework 构建。
 
 
 ## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
@@ -124,4 +124,4 @@ class CouponRuleTest {
 **触发：** 共享业务模块直接 import android.* 或依赖 Context。**错误：** commonMain 无法在 iOS target 编译，跨平台边界失效。**根因：** 把 KMP 当作把 Android 模块改名，而非多平台 source set 设计。**修复：** 将平台能力抽象为接口或必要时 expect/actual，由 androidMain/iosMain 分别实现。**防回归：** commonTest 验证共享规则；分别构建 Android 与 iOS target。当前 Linux CI 未执行 Apple framework 构建，必须保留 macOS/Xcode 验证缺口说明。
 
 ### 测试与实验
-入口：shared-kmp 模块。自动化：执行 gradle :shared-kmp:allTests（以项目实际任务为准）及 Android app 单元测试；iOS Native framework 需要 macOS/Xcode，不能由当前 Linux CI 通过来推断。手工检查 commonMain 依赖边界。重置：独立运行 shared module tests。
+入口：shared-kmp 模块。自动化：在具备相应 Kotlin/Gradle target 支持的环境运行 `:shared-kmp:allTests`；该聚合任务可能包含 iOS 测试，需在 macOS/Xcode 环境执行。Android app 的 JVM 测试单独运行。当前 Linux CI 未声称 iOS Native framework 构建通过。手工检查 commonMain 依赖边界。重置：独立运行 shared module tests。
