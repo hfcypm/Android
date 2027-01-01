@@ -4,7 +4,8 @@ on:
   pull_request:
     paths:
       - "learning/gradle/**"
-      - "learning/android-modern/**"\n      - "samples/android-modern/**"
+      - "learning/android-modern/**"
+      - "samples/android-modern/**"
       - "scripts/validate_android_modern_docs.py"
       - ".github/workflows/gradle-architecture-lab.yml"
       - "README.md"
@@ -14,6 +15,7 @@ on:
     paths:
       - "learning/gradle/**"
       - "learning/android-modern/**"
+      - "samples/android-modern/**"
       - "scripts/validate_android_modern_docs.py"
       - ".github/workflows/gradle-architecture-lab.yml"
       - "README.md"
