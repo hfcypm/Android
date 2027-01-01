@@ -8,7 +8,7 @@ class CatalogRepository(
     fun observeProducts(): Flow<List<ProductEntity>> = dao.observeProducts()
 
     suspend fun seedIfEmpty() {
-        if (dao.observeProductsOnceIsEmpty()) {
+        if (dao.countProducts() == 0) {
             dao.upsertProducts(
                 listOf(
                     ProductEntity("p-1", "Mechanical Keyboard"),
