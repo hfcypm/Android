@@ -1,77 +1,90 @@
 # Gradle Architecture Lab
 
-这是课程配套的可运行练习工程。它从一个小型多模块 JVM 工程开始，先隔离 Gradle 核心机制，避免一开始就被 Android SDK、模拟器和业务代码干扰；后续阶段再逐步加入 Android Gradle Plugin、Build Variants、R8 和 Android Components API。
+这是课程配套的可运行练习工程，分阶段连接 Gradle 核心机制和 Android 构建体系。
 
 ## 环境要求
 
-- JDK 17
-- Gradle 9.9.4（本实验基线；升级前先核对 Gradle / JDK 兼容矩阵）
-- 可访问 Maven Central 的网络（首次下载 JUnit 依赖时需要）
+Lab 01（JVM）：JDK 17、Gradle 9.9.4、Maven Central 网络访问。
 
-本仓库首阶段通过 CI 安装固定版本 Gradle。你本机若尚未安装 Gradle，可先安装 Gradle 9.9.4。下一阶段会把 Wrapper 纳入实验，并学习 distribution checksum。
+Lab 02（Android）：JDK 17、Gradle 9.6.0、Android SDK Platform 36、Build Tools 36.0.0，以及 Google Maven / Gradle Plugin Portal 网络访问。
+
+Lab 02 使用 Android Gradle Plugin 9.5.0。官方兼容信息要求 Gradle 9.6.0，AGP 9.5.0 默认使用 JDK 17。参考 [AGP 9.5.0 release notes](https://developer.android.com/build/releases/agp-9-5-0-release-notes) 和 [AGP / Gradle compatibility](https://developer.android.com/build/releases/about-agp)。
+
+> 两个 Lab 阶段分别锁定 Gradle 版本：JVM Lab 使用 9.9.4，Android Lab 使用 9.6.0。不要为了统一版本号而忽略 AGP 兼容矩阵。
 
 ## 工程结构
 
-```text
+~~~text
 gradle-architecture-lab/
-├── app/                         # 应用入口，依赖 domain
-├── core/domain/                 # 可复用 Java Library
-├── build-logic/                 # 独立 included build：约定插件和自定义 Task
-├── gradle/libs.versions.toml    # 依赖版本目录
-├── settings.gradle.kts          # 主 Build 项目结构
-├── build.gradle.kts             # 根项目聚合任务
-└── gradle.properties            # 缓存和并行实验开关
-```
+├── app/                         # Lab 01：JVM 应用入口
+├── android-app/                 # Lab 02：Android Application
+├── core/
+│   ├── domain/                  # Lab 01：纯 JVM Java Library
+│   └── common/                  # Lab 02：Android Library
+├── build-logic/                 # included build：约定插件
+├── gradle/libs.versions.toml
+├── settings.gradle.kts
+└── build.gradle.kts
+~~~
 
-## 第一次运行
+## Lab 01：Gradle 核心机制
 
-在本目录执行：
-
-```bash
+~~~bash
 gradle --version
 gradle projects
-gradle tasks --all
 gradle :app:run
 gradle :app:generateBuildInfo
 gradle build
-```
+~~~
+
+预期：JVM app 输出问候语，generateBuildInfo 生成 build-info 文件，build 编译 JVM 模块并执行 domain 单元测试。
+
+## Lab 02：真实 Android 多模块工程
+
+模块关系：
+
+~~~text
+:android-app (com.android.application)
+  └── :core:common (com.android.library)
+
+:app (JVM application)
+  └── :core:domain (Java library)
+
+:build-logic (included build)
+  ├── lab.java-library-conventions
+  ├── lab.android.application
+  └── lab.android.library
+~~~
+
+保留 :app 作为 Lab 01 的 JVM 工程，新增 :android-app 作为 Android Application，避免 Android 插件改变原实验模块的任务模型。
+
+打开 Android Studio，选择本目录作为工程导入。确认 Gradle JDK 为 17，并安装 Android SDK Platform 36 与 Build Tools 36.0.0。
+
+~~~bash
+gradle projects
+gradle :android-app:assembleDebug
+gradle :core:common:testDebugUnitTest
+gradle :android-app:lintDebug
+~~~
 
 预期：
-- `:app:run` 输出一条问候信息。
-- `:app:generateBuildInfo` 生成 `app/build/generated/build-info.txt`。
-- `gradle build` 完成 app 与 domain 的编译和测试。
+- Android App assembleDebug 生成 Debug APK。
+- Android Library testDebugUnitTest 执行本地单元测试。
+- Android App lintDebug 执行 Android Lint。
+- Activity 通过项目依赖调用 common 模块中的 Java 代码。
 
-## 观察构建机制
+## 观察模块边界
 
-```bash
-gradle :app:build --dry-run
-gradle :app:generateBuildInfo
-gradle :app:generateBuildInfo --info
-gradle :app:build --configuration-cache
-gradle :app:build --configuration-cache
-gradle :app:generateBuildInfo --build-cache
-```
-
-注意：Up-to-date、Build Cache 和 Configuration Cache 是三种不同机制。请结合第 11、16 章记录观察结果，不要只看 BUILD SUCCESSFUL。
-
-## 学习任务
-
-1. 修改 domain 的问候逻辑，观察 app 是否重新编译。
-2. 修改自定义 Task 的输入属性，观察输出文件变化。
-3. 连续运行生成任务，记录任务状态。
-4. 检查 build-logic 中插件如何应用到两个子模块。
-5. 暂时移除任务的输入注解，观察 Gradle 为什么可能错误判断任务状态；实验后恢复。
-6. 查看 Configuration Cache 报告，定位不兼容访问。
+1. 修改 core:common 中的 GreetingMessage，观察 Android App 是否需要重新编译。
+2. 暂时移除 android-app 对 common 的依赖，观察编译错误。
+3. 在 Android Studio Gradle 面板查看 Android Application 与 Android Library 的任务差异。
+4. 对比 core:domain 与 core:common：前者是纯 JVM Library，后者由 AGP 作为 Android Library 构建。
+5. 查看 build-logic 中三个 convention plugin，理解 JVM、Android App、Android Library 的差异如何被集中管理。
 
 ## 当前边界
 
-- 这是 Gradle 核心机制实验，不是可直接发布的 Android App。
-- 目前没有签名密钥、真实 Release 配置或 Android SDK 依赖。
-- 示例用于教学，不应直接复制为生产插件。
+- Android App 使用原生 Activity 和 TextView，不引入 AndroidX、Compose 或网络依赖，先专注 Gradle / AGP。
+- 示例不包含签名密钥、真实 Release 配置或商店发布。
+- Variant / Artifacts API 留到 Lab 03。
+- 本阶段尚未加入 Gradle Wrapper。当前先使用已安装的指定 Gradle 版本；Wrapper 和 distribution checksum 将作为单独实验补齐。
 - 不要把真实密钥、访问令牌或个人环境信息写入实验工程。
-
-后续里程碑：
-- Lab 02：Android App / Library、Build Types、Product Flavors。
-- Lab 03：AGP Variant、Sources 和 Artifacts API。
-- Lab 04：R8、测试、Lint、Release 质量门禁。
-- Lab 05：插件 TestKit、版本兼容矩阵和发布。

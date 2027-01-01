@@ -56,7 +56,7 @@
 
 ## 贯穿式实验工程
 
-课程配套工程位于 [gradle-architecture-lab](gradle-architecture-lab/README.md)。它先以轻量 JVM 多模块工程验证 Gradle 核心机制，再逐步加入 Android App / Library、Variant、R8 和 Release 流程。
+课程配套工程位于 [gradle-architecture-lab](gradle-architecture-lab/README.md)。Lab 01 使用 JVM 多模块工程验证 Gradle 核心机制；Lab 02 在保留 JVM 示例的基础上新增 Android Application 和 Android Library；后续逐步加入 Variant、R8 和 Release 流程。
 
 每章至少完成一个实验：运行命令、观察输出、检查产物，并记录结果。不要直接把示例版本号复制到真实项目；先核对 Gradle、AGP、Kotlin 和 JDK 的兼容矩阵。
 
