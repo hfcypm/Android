@@ -142,3 +142,18 @@ Activity Result API 同样可用于 Java Activity/Fragment。可以先把旧的 
 首页点击 `22 Picker`，可以选择单张或最多五张图片。使用 Activity Result 的 PickVisualMedia / PickMultipleVisualMedia；示例没有申请 READ_MEDIA_IMAGES 或 READ_EXTERNAL_STORAGE。
 
 设备验收：选择图片、取消选择、从系统返回；确认 URI 被显示且取消不崩溃。若业务要长期后台读取，需根据系统版本与 Picker 返回的授权能力评估是否持久化 URI 权限；不要为了展示图片而默认申请整个媒体库权限。
+
+
+## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
+
+### Minimum
+通过 PickVisualMedia/PickMultipleVisualMedia 获取 content URI；用 ContentResolver 打开流读取内容，不把 URI 当文件路径，也不申请全媒体库权限。
+
+### Complete
+补齐取消、MIME 缺失、不可读 URI、大文件、授权生命周期、后台上传副本策略与临时文件清理。若后台任务需要长期读取，明确持久授权或复制到应用私有目录的选择。
+
+### Wrong → Fixed：把 content URI 当成本地文件路径
+**触发：** Picker 返回 content:// URI。**错误：** 从 URI 字符串截取 /storage 路径或查询 DATA 列。**根因：** 将 ContentProvider 资源句柄误认为文件系统路径。**修复：** 通过 ContentResolver.getType/query/openInputStream 读取；处理元数据缺失与授权失效。后台上传前评估持久授权或复制到应用私有目录。**防回归：** 测试取消、可读 URI、读取失败和 MIME 缺失；设备手工验证不同 Picker provider。
+
+### 测试与实验
+入口：Sample Lab「22 Picker」。当前自动化证据以 URI 解析/状态逻辑测试为准；设备选择、取消与授权行为仍需手工验收。确认 Manifest 未申请 READ_MEDIA_IMAGES/READ_EXTERNAL_STORAGE。重置：清除当前选择并重新打开 Picker。测试不证明任意 provider 的 URI 都可长期访问。
