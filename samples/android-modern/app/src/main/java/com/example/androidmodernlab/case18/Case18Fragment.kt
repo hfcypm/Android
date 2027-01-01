@@ -33,7 +33,7 @@ class Case18Fragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.products.collect { products ->
                     binding.productsText.text = products.joinToString("\n") { it.title }
-                        .ifBlank { "No cached products. Tap Refresh while online." }
+                        .ifBlank { "No cached products. Tap Refresh to seed the local cache." }
                 }
             }
         }
