@@ -41,6 +41,7 @@
 - [版本兼容矩阵](compatibility-matrix.md)：记录 Sample Lab 的 JDK/Gradle/AGP/Kotlin/SDK 基线。
 - [案例实现路线](implementation-roadmap.md)：05–22 的分批实现边界与交付条件。
 - [统一交付与验收标准](case-standard.md)：每个案例必须具备的基础实现、完整实现、错误演示、测试与独立实验要求。
+- [22 案例技术深度讲解与代码审查手册](technical-deep-dive.md)：逐案例解释核心机制、源码路径、错误模式、生产边界与练习。
 - [22 Case 标准化差距审计](case-standardization-audit.md)：以 main 基线记录每个案例当前测试级别、设备依赖和下一步补齐事项。
 - [个人学习进度记录](practice-tracker.md)：只有学习者本人完成并留存证据后才更新。
 

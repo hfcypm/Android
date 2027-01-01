@@ -222,7 +222,7 @@ fun getProduct_mapsResponse() = runTest {
 
 ### 12.2 自动化测试
 
-`PostsRepositoryTest` 使用 MockWebServer，不依赖真实公网服务：
+Sample 的 Retrofit Converter 使用 Gson（`converter-gson`），文档中若看到 Moshi 片段应视为另一种可选配置，不是当前 Sample 的依赖。`PostsRepositoryTest` 使用 MockWebServer，不依赖真实公网服务：
 - 返回 JSON 时验证 DTO 被映射为 Post 领域模型，并检查请求路径。
 - 返回 HTTP 500 时验证错误不会被静默转换为空数据。
 

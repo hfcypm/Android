@@ -182,7 +182,7 @@ ProductFragment
 1. 启动 Sample Lab，点击 `09 Hilt`。
 2. 点击 Load injected repository。
 3. 网络可用时显示 post 标题；网络失败时显示错误状态。
-4. 执行 `gradle :app:testDebugUnitTest`，验证 ViewModel 可使用 Fake Repository 独立测试。
+4. 执行 `gradle :app:testDebugUnitTest`，验证 ViewModel 可使用 Fake Repository 独立测试。注意：当前 `Case09ViewModelFakeRepositoryTest` 是手动注入 Fake 的 ViewModel 单元测试，不是 Hilt Component/依赖图集成测试；Hilt 依赖图由编译期代码生成与构建验证。
 
 ### 12.2 依赖注入边界
 
@@ -192,7 +192,7 @@ Hilt 负责对象创建与生命周期 Scope，不会自动设计 Repository 的
 ## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
 
 ### Minimum
-通过构造器注入让 ViewModel 依赖 Repository；用 @Binds 绑定接口实现，用 @Provides 创建 Retrofit/OkHttp 等第三方对象。
+通过构造器注入让 ViewModel 依赖 Repository；当前 Sample 的 NetworkModule 使用 @Provides 创建 PostsApi 与 RetrofitPostsRepository。@Binds 可作为接口实现绑定的替代方式，适合直接绑定已有实现，不是当前 Sample 的实际写法。
 
 ### Complete
 补齐 Application/AndroidEntryPoint 接入、ViewModel 注入、Scope 生命周期审查、Fake 替换和构建期依赖图验证。不要将所有对象机械标记为 Singleton。
@@ -201,4 +201,4 @@ Hilt 负责对象创建与生命周期 Scope，不会自动设计 Repository 的
 **触发：** 应用级对象持有 Activity、Fragment、View 或页面状态。**错误：** 页面对象可能被应用级实例长期持有，造成泄漏或跨页面状态污染。**根因：** 把 Scope 理解为“越长越好”。**修复：** UI 状态归 ViewModel；Activity/Fragment 依赖使用匹配的 Component；应用级单例只持有可安全共享的非 UI 依赖。**防回归：** 检查依赖图与 Scope，并运行 ViewModel Fake Repository 测试及 Hilt 编译验证。
 
 ### 测试与实验
-入口：Sample Lab「09 Hilt」。自动化：gradle :app:testDebugUnitTest 验证 ViewModel 可替换 Fake；Gradle 构建验证 Hilt 依赖图。手工点击 Load injected repository。重置：重新进入页面。构建通过只证明依赖图可生成，不证明 Scope 设计一定正确。
+入口：Sample Lab「09 Hilt」。自动化：`Case09ViewModelFakeRepositoryTest` 验证 ViewModel 可替换 Fake；Gradle 构建验证 Hilt 依赖图。手工点击 Load injected repository。重置：重新进入页面。构建通过只证明依赖图可生成，不证明 Scope 设计一定正确。
