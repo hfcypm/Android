@@ -10,6 +10,7 @@
                 <data android:scheme="https" android:host="example.com" android:pathPrefix="/products" />
             </intent-filter>
         </activity>
+        <activity android:name=".case17.Case17Activity" android:exported="false" />
         <activity android:name=".case12.Case12Activity" android:exported="false" />
         <activity android:name=".case13.Case13Activity" android:exported="false" />
         <activity android:name=".case14.Case14Activity" android:exported="false" />
