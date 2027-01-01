@@ -29,6 +29,7 @@ class Case03Fragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
         binding.loadButton.setOnClickListener { viewModel.load() }
         binding.cancelButton.setOnClickListener { viewModel.cancelLoad() }
 
