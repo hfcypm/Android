@@ -192,7 +192,7 @@ Hilt 负责对象创建与生命周期 Scope，不会自动设计 Repository 的
 ## 13. 标准化实验：Minimum / Complete / Wrong → Fixed
 
 ### Minimum
-通过构造器注入让 ViewModel 依赖 Repository；用 @Binds 绑定接口实现，用 @Provides 创建 Retrofit/OkHttp 等第三方对象。
+通过构造器注入让 ViewModel 依赖 Repository；当前 Sample 的 NetworkModule 使用 @Provides 创建 PostsApi 与 RetrofitPostsRepository。@Binds 可作为接口实现绑定的替代方式，适合直接绑定已有实现，不是当前 Sample 的实际写法。
 
 ### Complete
 补齐 Application/AndroidEntryPoint 接入、ViewModel 注入、Scope 生命周期审查、Fake 替换和构建期依赖图验证。不要将所有对象机械标记为 Singleton。
