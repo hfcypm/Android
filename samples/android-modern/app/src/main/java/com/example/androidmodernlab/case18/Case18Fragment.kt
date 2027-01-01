@@ -10,7 +10,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.androidmodernlab.case06.CatalogDatabase
-import com.example.androidmodernlab.case06.CatalogRepository
 import com.example.androidmodernlab.databinding.FragmentCase18Binding
 import kotlinx.coroutines.launch
 
