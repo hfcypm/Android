@@ -163,6 +163,6 @@ operationId 用于服务端幂等；accountId 用于防止账号切换后错发�
 
 ## 12. Sample Lab：离线优先目录实战
 
-首页点击 \`18 Offline\`，点击 Refresh remote catalog。示例用确定性 Fake 远程快照模拟同步，再写入 Room；页面始终观察 Room Flow，而不是直接显示网络响应。
+首页点击 `18 Offline`，点击 Refresh remote catalog。示例用确定性 Fake 远程快照模拟同步，再写入 Room；页面始终观察 Room Flow，而不是直接显示网络响应。
 
-源码位于 \`case18/\`，复用 Case 06 的 CatalogDatabase/DAO。测试验证刷新后本地数据源有三条商品。该 Demo 的远程源是本地 Fake，不代表真实 API、账号同步冲突或 WorkManager 重试已经接入；生产综合项目仍需补充 outbox、幂等、账号隔离和失败重试。
+源码位于 `case18/`，复用 Case 06 的 CatalogDatabase/DAO。测试验证刷新后本地数据源有三条商品。该 Demo 的远程源是本地 Fake，不代表真实 API、账号同步冲突或 WorkManager 重试已经接入；生产综合项目仍需补充 outbox、幂等、账号隔离和失败重试。
