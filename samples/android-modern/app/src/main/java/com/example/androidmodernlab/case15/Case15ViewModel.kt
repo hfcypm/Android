@@ -2,6 +2,7 @@ package com.example.androidmodernlab.case15
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -30,6 +31,8 @@ class Case15ViewModel(
             _uiState.value = TestingUiState.Loading
             try {
                 _uiState.value = TestingUiState.Success(repository.load())
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 _uiState.value = TestingUiState.Error(error.message ?: "Unknown error")
             }
