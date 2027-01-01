@@ -1,0 +1,30 @@
+name: Android Modern Learning Docs
+on:
+  pull_request:
+    paths:
+      - "learning/android-modern/**"
+      - "scripts/validate_android_modern_docs.py"
+      - ".github/workflows/android-modern-docs.yml"
+      - "README.md"
+  push:
+    branches: [main]
+    paths:
+      - "learning/android-modern/**"
+      - "scripts/validate_android_modern_docs.py"
+      - ".github/workflows/android-modern-docs.yml"
+      - "README.md"
+permissions:
+  contents: read
+concurrency:
+  group: android-modern-docs-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate case coverage
+        run: python scripts/validate_android_modern_docs.py

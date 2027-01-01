@@ -1,35 +1,21 @@
 # Android 技术学习仓库
 
-这里按技术专题组织 Android 学习内容。每个专题独立维护课程文档、编号案例、可运行代码和自动化验证，避免不同技术点混在同一个目录。
+按独立专题组织课程、案例、代码和验证。
 
-## 当前专题
+## Gradle
+- [Gradle 专题](learning/gradle/README.md)
+- [课程](learning/gradle/lessons/README.md)
+- [案例 01–06](learning/gradle/cases/README.md)
+- [Lab](learning/gradle/lab/README.md)
 
-<details>
-<summary><strong>Gradle：从入门到构建架构</strong></summary>
+## Android 现代化开发
+- [专题入口](learning/android-modern/README.md)
+- [演进路线](learning/android-modern/architecture-roadmap.md)
+- [学习手册](learning/android-modern/study-guide.md)
+- [架构决策](learning/android-modern/architecture-decisions.md)
+- [存量迁移](learning/android-modern/migration-playbook.md)
+- [19 个详细案例](learning/android-modern/cases/README.md)
+- [综合实战 Lab](learning/android-modern/lab/README.md)
 
-- [Gradle 专题学习包](learning/gradle/README.md)
-- [课程文档目录](learning/gradle/lessons/README.md)
-- [编号案例 01–06](learning/gradle/cases/README.md)
-- [可运行实验工程](learning/gradle/lab/README.md)
-
-案例按顺序完成：Gradle 核心机制 → Android 多模块 → Build Variants → 测试与 Release → 插件与 TestKit → 依赖治理。
-
-</details>
-
-<details>
-<summary><strong>Android 现代化开发：View Binding 到 Compose-first</strong></summary>
-
-- [现代化开发专题入口](learning/android-modern/README.md)
-- [技术演进与实战架构路线图](learning/android-modern/architecture-roadmap.md)
-
-覆盖 View Binding、Lifecycle/ViewModel、Coroutines/Flow、Repository、Room/DataStore、Navigation、Hilt、Paging、Compose、测试、R8/性能、自适应 UI 与 KMP。案例按 01 起连续编号。
-
-</details>
-
-## 统一编排规则
-
-1. 每个技术专题独立成包，拥有自己的 README。
-2. 每个专题内的案例使用连续编号：01、02、03……。
-3. 案例按前置知识递进，说明目标、代码位置、步骤、命令和验收标准。
-4. 一批案例完成后再整体提交 PR；避免每完成一个小案例就拆成一个 PR。
-5. 代码、文档和 CI 一起交付，不把“计划完成”当作“实际验证通过”。
+## 统一规则
+专题独立；案例编号连续；案例包含原理、代码、练习、测试和验收；一批完成后整体提交 PR；不把计划当成已验证成果。

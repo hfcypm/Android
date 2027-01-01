@@ -1,26 +1,17 @@
 # Android 现代化开发专题
 
-本专题承接 [Gradle 专题](../gradle/README.md)，系统学习从 View Binding 普及阶段到当前 Android 现代开发体系的关键技术。
+承接 [Gradle 专题](../gradle/README.md)，从 Java/XML/View Binding 过渡到现代 Kotlin、Jetpack、Compose 和生产级工程能力。
 
-## 学习目标
+## 文档
+- [技术演进与架构路线图](architecture-roadmap.md)
+- [学习手册](study-guide.md)
+- [架构决策手册](architecture-decisions.md)
+- [存量项目迁移手册](migration-playbook.md)
+- [19 个详细案例](cases/README.md)
+- [综合实战 Lab](lab/README.md)
 
-从熟悉的 Java + XML + Activity/Fragment 出发，逐步掌握现代 Android 的 UI、状态管理、异步、数据、架构、测试、性能和跨平台能力。每个阶段都配套可运行案例，最终完成一个可扩展的多模块业务 App。
+## 顺序
+01–04 View Binding/状态/协程/Flow；05–09 网络/数据/导航/DI；10–14 Paging/后台/Compose/互操作；15–18 测试/Release/大屏/综合项目；19 KMP 选修。后续案例从 20 开始。
 
-## 文档入口
-
-- [技术演进与学习架构路线图](architecture-roadmap.md)
-
-## 学习原则
-
-1. 先理解旧方案解决了什么问题，再学习新方案，不把新 API 当作孤立知识点。
-2. Java/XML 作为理解和维护存量项目的桥梁；新模块逐步引入 Kotlin、Coroutines/Flow 和 Compose。
-3. 按 01、02、03……连续编号案例；每个案例有目标、前置知识、代码结构、实操步骤、测试和验收。
-4. 案例以真实业务流程串联，不为展示技术而堆叠库。
-5. 一批案例完整实现并验证后，再整体提交一个 PR；不逐个小案例拆 PR。
-6. 课程内容区分“当前推荐”“存量维护必备”和“按需选学”，避免把所有新技术都误认为必须迁移。
-
-## 状态
-
-- 路线图：已建立
-- 实战案例：待按路线逐批实施
-- 综合项目：待案例阶段完成后搭建
+## 原则
+代码片段与已验证可运行工程必须明确区分；一批案例完成后整体提交一个 PR；不自动合并。
