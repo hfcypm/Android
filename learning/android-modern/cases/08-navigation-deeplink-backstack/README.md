@@ -53,6 +53,37 @@ NavHost(navController, startDestination = ProductListRoute) {
 
 上面是类型安全 route 的示意，需启用对应 Kotlin Serialization 和 Navigation Compose 版本。不同 Navigation 版本 API 可能不同，先检查版本文档，不要把不同版本写法混用。
 
+## 4.1 Navigation 2 类型安全 route（新 Compose 代码默认）
+
+Navigation Compose / Kotlin DSL 从 Navigation 2.8.0 起支持类型安全 route。route 使用 Kotlin Serialization 标注的 object/data class；它能在编译期检查参数形状，但不能替代运行时业务校验、授权或深链输入验证。
+
+~~~kotlin
+@Serializable
+data object ProductListRoute
+
+@Serializable
+data class ProductDetailRoute(val productId: String)
+
+NavHost(
+    navController = navController,
+    startDestination = ProductListRoute
+) {
+    composable<ProductListRoute> {
+        ProductListScreen(
+            onProductClick = { id ->
+                navController.navigate(ProductDetailRoute(id))
+            }
+        )
+    }
+    composable<ProductDetailRoute> { entry ->
+        val route = entry.toRoute<ProductDetailRoute>()
+        ProductDetailScreen(productId = route.productId)
+    }
+}
+~~~
+
+View/XML Navigation 可继续使用 XML graph + Safe Args；不要为了类型安全而强迫存量 Fragment 项目迁移 Compose。类型安全 route 需要 Kotlin Serialization plugin 与兼容 Navigation 依赖。
+
 ## 5. 返回栈与任务栈
 
 - navigate：压入新的目的地。
@@ -84,6 +115,65 @@ Deep Link 将 URI 映射到应用目的地；App Links 通过域名验证将 HTT
 - 登录取消则清理或保留待执行意图，规则需明确。
 
 不要把任意外部 Intent 原样序列化并在登录后重放。
+
+## 7.1 多返回栈、进程恢复与测试边界
+
+Bottom navigation 常见需求是每个顶级 tab 保留自己的 back stack。Navigation 2 的 saveState/restoreState、launchSingleTop、popUpTo 组合需按产品行为验证，尤其是切换 tab、重复点击当前 tab、深链进入非当前 tab 和进程重建。不要只凭一段常见代码片段断言所有组合都能恢复。
+
+Navigation 2 常见多返回栈的 Compose 形态（示意；实际 start destination 与 route 类型按项目定义）：
+
+~~~kotlin
+navController.navigate(selectedTopLevelRoute) {
+    popUpTo(navController.graph.findStartDestination().id) {
+        saveState = true
+    }
+    launchSingleTop = true
+    restoreState = true
+}
+~~~
+
+每个顶级目的地切换时保存当前栈，返回时恢复对应栈。类型安全 route 不会自动保证多返回栈语义正确；仍需在实际导航图中验证。
+
+类型安全 route 也可以声明 Compose deep link：
+
+~~~kotlin
+composable<ProductDetailRoute>(
+    deepLinks = listOf(
+        navDeepLink<ProductDetailRoute>(
+            basePath = "https://example.com/products"
+        )
+    )
+) { entry ->
+    val route = entry.toRoute<ProductDetailRoute>()
+    ProductDetailScreen(route.productId)
+}
+~~~
+
+Deep link path 与 route 属性序列化规则必须与外部 URI 契约一致。App Links 域名验证仍需 Digital Asset Links；route 解析成功不等于用户已登录或有资源访问权限。
+
+至少测试：
+- 每个顶级 tab 的独立返回栈。
+- 从详情切换 tab 再切回，滚动/筛选状态是否保留。
+- 深链冷启动进入详情后返回到合理的父页面。
+- 系统进程回收后，route 参数与必要 UI 状态恢复。
+- 登录/登出时清理受保护的 back stack。
+
+## 7.2 Navigation 3 的定位：了解，不替换本课
+
+Navigation 3 是面向 Compose 的导航库：应用持有可观察 back stack（key 列表），通过 NavDisplay 和 entry/decorator/scene strategy 将 key 映射到 UI；它允许更直接地控制 back stack，并支持多 destination 同时呈现和自适应 scene。
+
+适合评估的场景：
+- 新建 Compose-only 应用，需要完全自定义 back stack 行为。
+- 复杂多栈、多 pane、窗口变化时多个 destination 同时显示。
+- 团队愿意承担更显式的状态保存、deep link、entry 生命周期和测试责任。
+
+暂不迁移的场景：
+- 当前 Navigation 2 / XML graph 已稳定，只有普通列表详情和深链需求。
+- 项目仍以 Fragment/View 为主。
+- 团队尚未建立类型安全 route、多返回栈和进程恢复测试。
+- 迁移收益不足以覆盖 API/生态学习和重写测试成本。
+
+推荐顺序：先把 Navigation 2 升到支持类型安全 route 的版本，消除字符串 route；补齐多栈/深链/恢复测试；再做小型 spike 对比 Navigation 3。Nav3 不是 Navigation 2 的必须升级版，也不代表旧案例过时。
 
 ## 8. 常见错误
 
@@ -129,6 +219,12 @@ adb shell am start -W -a android.intent.action.VIEW \
 练习：实现商品分享链接，登录后继续收藏。思考：如果用户点击链接时商品存在，登录完成时商品已下架，应该展示什么页面？
 
 [上一案例](../07-datastore-cache/README.md) · [下一案例](../09-dependency-injection-hilt/README.md)
+
+## 14. 官方资料
+
+- [Navigation type safety（2.8.0+）](https://developer.android.com/guide/navigation/design/type-safety)
+- [Navigation 3 概览](https://developer.android.com/guide/navigation/navigation-3)
+- [Navigation 2 → 3 migration guide](https://developer.android.com/guide/navigation/navigation-3/migration-guide)
 
 
 ## 12. Sample Lab：Navigation、稳定参数与 Deep Link 实战

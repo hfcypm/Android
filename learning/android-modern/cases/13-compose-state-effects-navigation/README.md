@@ -108,6 +108,46 @@ key 是 productId：ID 改变时旧协程取消并启动新任务。不要使用
 - Route 和 ViewModel 重复加载同一数据。
 - 事件在无订阅者时丢失，却误以为 SharedFlow 一定送达。
 
+## 7.1 Compose 性能：先诊断，再优化
+
+Compose 的性能不是尽可能减少重组次数。重组是正常机制，应该先用 Layout Inspector、Compose compiler reports 和 Macrobenchmark 确认真正的热点，再优化有成本的路径。
+
+- **Strong skipping**：Kotlin 2.0.20 起默认启用。restartable Composable 即使有 unstable 参数也可能可跳过；stable 参数按 equals 比较，unstable 参数按实例身份 === 比较。若每次重组都创建新 List/对象，仍可能触发子树更新。
+- **稳定性推断**：优先不可变模型、只读接口和明确状态边界；不要为骗过编译器随意加 @Stable/@Immutable，标注必须满足契约。
+- **Lazy key/contentType**：key 必须唯一、稳定、Bundle-saveable；异构列表提供 contentType，避免不同结构复用同一 slot。
+- **重组范围**：把高频变化状态的读取尽量推迟到实际使用位置；使用 lambda modifier（如 offset lambda）让读取落在合适阶段。
+- **derivedStateOf**：当高频输入变化而派生结果变化频率较低时使用；简单表达式或每次输入都改变输出时，通常不需要。
+- **副作用 key**：LaunchedEffect/DisposableEffect 的 key 必须表达副作用依赖；key 变化意味着取消/清理并重新启动，避免随机值、临时对象和过度宽泛 key。
+- **Strong skipping 不是免测性能开关**：跳过也有参数比较成本；不要以 recomposition count 单一指标代表帧时间或用户体验。
+
+### LazyColumn 的 key + contentType
+
+~~~kotlin
+LazyColumn {
+    items(
+        items = rows,
+        key = { row -> row.stableId },
+        contentType = { row -> row.visualType }
+    ) { row ->
+        when (row.visualType) {
+            RowType.Product -> ProductRow(row)
+            RowType.Ad -> SponsoredRow(row)
+        }
+    }
+}
+~~~
+
+### derivedStateOf 的正确使用
+
+~~~kotlin
+val listState = rememberLazyListState()
+val showScrollToTop by remember {
+    derivedStateOf { listState.firstVisibleItemIndex > 0 }
+}
+~~~
+
+只有当输入频繁变化而布尔结果不会每次变化时，derivedStateOf 才能减少无意义的失效；不要把 firstVisibleItemIndex 放进 remember key，否则每次滚动都会重建 derived state。
+
 ## 8. 实操步骤
 
 1. 实现无状态 SearchField。
@@ -129,8 +169,14 @@ key 是 productId：ID 改变时旧协程取消并启动新任务。不要使用
 
 练习：登录表单旋转后保留输入；重复点击只提交一次；成功后只导航一次。思考：一个 Snackbar 显示失败后旋转屏幕，你希望它再次显示吗？这个产品决策如何影响状态建模？
 
-[上一案例](../12-jetpack-compose/README.md) · [下一案例](../14-view-compose-interop/README.md)
+[上一案例](../12-jetpack-compose/README.md) · [下一案例](../14-view-compose-interop/README.md) · [性能与自适应进阶 Case 24](../24-compose-performance-adaptive/README.md)
 
+
+## 官方资料
+
+- [Compose stability](https://developer.android.com/develop/ui/compose/performance/stability)
+- [Strong skipping](https://developer.android.com/develop/ui/compose/performance/stability/strongskipping)
+- [Compose performance best practices](https://developer.android.com/develop/ui/compose/performance/bestpractices)
 
 ## 12. Sample Lab：Compose 状态、Effect 与导航实战
 

@@ -22,7 +22,7 @@ flowchart LR
 ```
 
 1. **先理解构建**：[Gradle 课程](learning/gradle/lessons/README.md) → [Gradle 案例](learning/gradle/cases/README.md) → [Lab](learning/gradle/lab/README.md)。
-2. **再学现代 Android**：从[案例 01](learning/android-modern/cases/01-view-binding-fragment-lifecycle/README.md)开始，按顺序完成 22 个案例。
+2. **再学现代 Android**：从[案例 01](learning/android-modern/cases/01-view-binding-fragment-lifecycle/README.md)开始，按顺序完成 24 个课程案例（23–24 为 Guide-only，暂不含 Sample）。
 3. **贯穿实践**：使用统一实验工程，不只阅读孤立代码片段。
 
 ## 学习与质量规则
@@ -50,7 +50,7 @@ flowchart LR
 ├── docs/                       # 全局学习路线、文档标准、技术矩阵
 ├── learning/
 │   ├── gradle/                 # 独立 Gradle 课程、案例与 Lab
-│   └── android-modern/         # 现代 Android 课程、22 个独立案例与 Lab
+│   └── android-modern/         # 现代 Android 课程、24 个课程案例（22 个 Sample + 2 个 Guide）与 Lab
 ├── scripts/                    # 文档完整性校验
 ├── .github/workflows/           # CI 与文档站点构建
 ├── mkdocs.yml                   # Material for MkDocs 站点配置

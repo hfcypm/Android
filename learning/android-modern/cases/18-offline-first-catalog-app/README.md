@@ -86,12 +86,24 @@ operationId 用于服务端幂等；accountId 用于防止账号切换后错发�
 - syncPending() 读取当前账号待办，调用服务端幂等 API，再标记成功/失败。
 - 账号切换时隔离不同账号的缓存与待办。
 
+## 5.1 Paging 3 + Room + RemoteMediator 的数据流
+
+当目录需要分页且离线可读时，职责应明确分开：
+
+1. UI 只收集 Room-backed PagingSource 返回的 PagingData。
+2. RemoteMediator 负责决定何时从网络加载 REFRESH/APPEND，并将 DTO 映射后写入 Room。
+3. 商品实体与 remote key（page/cursor/next token）必须在同一个数据库事务中更新，避免本地数据与远端分页位置不一致。
+4. Room 变更触发 PagingSource invalidation，UI 从同一个本地 source of truth 更新。
+5. 网络失败时保留可用缓存；UI 展示 stale/offline 状态和重试入口。
+
+RemoteMediator 不是让 UI 同时观察网络与数据库的工具，也不是 Room PagingSource 的替代品。它协调远端加载与本地持久化。
+
 ## 6. 冲突策略必须先定义
 
 可选策略包括：
 - Server wins：服务端最终状态覆盖本地。
-- Client wins / last-write-wins：按版本或时间戳比较，需考虑时钟不可靠。
-- Version/ETag：服务端用版本号检测冲突，客户端重新拉取并提示。
+- Last-write-wins：只能在服务端定义统一版本/时间戳规则时使用；不要直接信任多设备客户端 wall-clock，因为时钟漂移会导致旧写入覆盖新写入。
+- Version/ETag（推荐作为默认检测机制）：客户端提交 If-Match/version；服务端发现版本过期返回冲突，客户端重新拉取后执行业务合并或提示用户。
 - Domain merge：按业务字段合并。
 
 不能只说“同步成功后覆盖”就算有冲突策略。应明确服务端契约、重试、幂等和用户提示。
@@ -122,6 +134,22 @@ operationId 用于服务端幂等；accountId 用于防止账号切换后错发�
 2. UI 关键路径测试。
 3. R8 Release smoke test。
 4. Macrobenchmark 基线。
+
+## 6.1 两种最低限度冲突策略的可执行规则
+
+**Last-write-wins（LWW）**：
+- 服务端产生单调递增 version 或可信 serverUpdatedAt，客户端不自行决定全局先后。
+- 写入时比较版本；较旧版本拒绝或覆盖策略由服务端明确。
+- UI 显示最终服务端状态；记录被覆盖操作，避免用户误以为离线修改仍生效。
+- 测试：两个客户端基于同一版本修改，后提交/高版本的结果按服务端规则确定；模拟设备时钟偏差不得改变结果。
+
+**Version-based optimistic concurrency**：
+- 每个实体携带 version/ETag。
+- 更新时带上读取到的版本；服务端仅在版本匹配时接受。
+- 409/412 表示冲突；客户端重新拉取远端与本地 pending operation，执行 field-level merge、用户选择或放弃本地操作。
+- 测试：旧版本写入被拒绝、冲突重试不会重复提交、合并后版本推进。
+
+生产系统还要定义删除 tombstone、账号切换、幂等 operationId、重复/乱序事件和冲突审计。不要把“最后写入”简单等同“最后点击”。
 
 ## 8. 常见架构错误
 
@@ -160,6 +188,11 @@ operationId 用于服务端幂等；accountId 用于防止账号切换后错发�
 
 [上一案例](../17-adaptive-large-screens/README.md) · [下一案例](../19-kotlin-multiplatform/README.md)
 
+
+## 官方资料
+
+- [Offline-first architecture](https://developer.android.com/topic/architecture/data-layer/offline-first)
+- [Paging 3 RemoteMediator](https://developer.android.com/topic/libraries/architecture/paging/v3-network-db)
 
 ## 12. Sample Lab：离线优先目录实战
 

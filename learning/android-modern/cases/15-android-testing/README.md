@@ -93,6 +93,36 @@ Compose 测试使用语义树定位文本、按钮和可访问标签；Espresso 
 
 使用 IdlingResource、Compose test synchronization 或虚拟时间控制异步过程。
 
+## 7.1 UI 截图回归与语义树测试
+
+点击测试只能证明某条交互路径可执行，不能证明布局视觉没有回归，也不能证明 TalkBack 能理解控件。建议组合三类证据：
+
+| 测试 | 验证什么 | 工具/方式 | 不证明什么 |
+|---|---|---|---|
+| Compose UI interaction | 点击、输入、状态变化、导航 | Compose UI Test | 不保证像素布局一致 |
+| Semantics assertions | role、text、contentDescription、stateDescription、可访问动作 | onNodeWithContentDescription、assertIsSelected 等 | 不保证真实 TalkBack 体验完整 |
+| Screenshot/golden | 字体、间距、颜色、布局、主题和窗口尺寸视觉回归 | Compose Preview Screenshot Testing、Roborazzi 等 | 不验证业务交互/系统辅助服务 |
+
+截图测试必须固定测试设备/密度/字体/主题/locale，并对 golden 更新做代码审查。动态时间、网络图片和动画应使用确定性 Fake 或关闭动画，避免不稳定快照。
+
+Compose Preview Screenshot Testing 是官方支持方向；AGP/插件版本仍可能处于实验或快速演进阶段。Roborazzi 是第三方方案，适合需要本地 JVM screenshot pipeline 的团队，但需单独维护渲染环境与 golden。
+
+### 语义树断言示意
+
+~~~kotlin
+composeTestRule
+    .onNodeWithContentDescription("收藏商品")
+    .assertExists()
+    .assertHasClickAction()
+~~~
+
+### 可访问性自动与手工验收
+
+- 使用 Semantics 断言关键控件可命名、角色/状态正确。
+- 结合 Accessibility Test Framework（Compose 1.8+ 可用相关检查）发现部分问题。
+- 手工开启 TalkBack、Switch Access，检查阅读顺序、焦点、状态播报和自定义动作。
+- 测试字体缩放、Display size、RTL、键盘/鼠标、48dp 触控目标和高对比度。
+
 ## 8. 常见错误
 
 - 测试只覆盖成功路径。
@@ -131,6 +161,12 @@ CI 至少运行 JVM 单元测试；有 Android SDK 环境时运行 instrumentati
 
 [上一案例](../14-view-compose-interop/README.md) · [下一案例](../16-r8-release-baseline-profiles/README.md)
 
+
+## 官方资料
+
+- [Screenshot testing](https://developer.android.com/training/testing/ui-tests/screenshot)
+- [Compose semantics](https://developer.android.com/develop/ui/compose/accessibility/semantics)
+- [Compose accessibility testing](https://developer.android.com/develop/ui/compose/accessibility/testing)
 
 ## 12. Sample Lab：可测试架构实战
 

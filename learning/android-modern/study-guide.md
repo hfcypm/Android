@@ -3,6 +3,36 @@
 ## 学习定位
 从 Java/XML/Activity/Fragment 经验出发，过渡到 Kotlin、Jetpack、Compose 和生产级工程实践。目标是既能维护存量项目，也能构建现代新项目。
 
+## Java → Kotlin 语言桥（进入 Case 03 前完成）
+
+架构案例会逐渐使用 Kotlin 语法；建议先掌握以下最小映射，避免把语言学习障碍误认为架构复杂度：
+
+| Java 常见写法 | Kotlin 写法 | 阅读重点 |
+|---|---|---|
+| POJO + getter/setter | data class / val / var | copy、equals/hashCode、不可变优先 |
+| null 检查与 Optional | nullable type、?.、?:、requireNotNull | 类型系统表达空值，!! 不应成为默认 |
+| enum / 多个 Boolean | sealed interface/class | 用穷尽 when 表达互斥状态 |
+| static utility | top-level / object / companion object | 理解顶层声明与 JVM 互操作 |
+| 工具类方法 | extension function | 扩展不真正修改原类，也不具备虚分派 |
+| Executor / Callback | Coroutine / suspend | 取消、异常传播与结构化并发 |
+| interface + 多实现 | interface + delegation | by 委托的能力和边界 |
+
+### 最小示例
+
+~~~kotlin
+data class Product(val id: String, val title: String)
+
+sealed interface LoadState {
+    data object Loading : LoadState
+    data class Success(val products: List<Product>) : LoadState
+    data class Error(val cause: Throwable) : LoadState
+}
+
+fun String.orFallback(): String = if (isBlank()) "未命名" else this
+~~~
+
+学习顺序：data class → null safety → sealed class/interface → extension → collection operators → delegation。完成后再进入 Case 03 的 suspend/CoroutineScope。
+
 ## Java 到 Kotlin 的映射
 
 | 传统 Android | 现代 Kotlin/Jetpack | 必须理解 |

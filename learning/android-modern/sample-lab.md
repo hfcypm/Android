@@ -1,10 +1,10 @@
 # Android Modern 可运行案例实验室
 
 - [统一交付与验收标准](case-standard.md)：定义每个 Case 的基础实现、完整实现、Wrong → Fixed、测试分级和独立入口要求。
-- [22 Case 标准化差距审计](case-standardization-audit.md)：记录当前自动化/手工验证边界和分批改进顺序。
-- [22 案例技术深度讲解与代码审查手册](technical-deep-dive.md)：逐案例解释源码调用链、关键概念、错误模式和生产边界。
+- [24 Case 标准化差距审计](case-standardization-audit.md)：记录当前自动化/手工验证边界和分批改进顺序。
+- [24 个课程案例技术深度讲解与代码审查手册](technical-deep-dive.md)：逐案例解释源码调用链、关键概念、错误模式和生产边界。
 
-本目录对应的课程文档位于 `learning/android-modern/cases/`；可运行代码位于仓库根目录 `samples/android-modern/`。两者分开维护：课程负责解释原理，Sample 负责提供可启动、可调试、可测试的最小实现。
+本目录对应的课程文档位于 `learning/android-modern/cases/`；可运行代码位于仓库根目录 `samples/android-modern/`。课程目录现有 24 个案例文档，其中 01–22 有 Sample 实现/平台演示，23–24 为 Guide-only；两者分开维护，不能把 Guide 计为 Sample。
 
 ## 当前实现范围
 
@@ -32,8 +32,10 @@
 | 20 | Case 20 Insets 按钮 | enableEdgeToEdge、safeDrawing insets、BackHandler | 设备手工边到边与返回验收 |
 | 21 | Case 21 Passkeys 按钮 | Credential Manager、JSON object / string challenge / rpId 输入校验、认证响应回传边界 | 单元测试覆盖空值、非法 JSON、非对象和缺失字段；不代表服务器验签 |
 | 22 | Case 22 Picker 按钮 | PickVisualMedia / PickMultipleVisualMedia、content URI + image MIME 校验、清除选择、无广泛权限 | Robolectric validator 测试；真实 Provider 授权仍需设备验收 |
+| 23 | 无（Guide-only） | Android 12–16 通知权限、FGS 类型/时限、精确闹钟与任务选择策略 | 无 Sample；需独立设备矩阵验收 |
+| 24 | 无（Guide-only） | Compose 稳定性、Strong Skipping、Lazy key/contentType、Material 3 Adaptive | 无新增 Sample 或性能基准；练习复用 Case 12/13/17 |
 
-本课程 22 个 Case 均已补充统一的 Minimum / Complete / Wrong → Fixed 教学章节，并在对应章节说明自动化测试、手工验收、重置方式与已知限制。文档结构补齐不代表所有自动化/设备/外部平台缺口已经消失；请以标准化差距审计和 CI 实际执行结果为准，不将源码编译写成 UI 测试通过。
+案例 01–22 的 Sample 课程均已补充统一的 Minimum / Complete / Wrong → Fixed 教学章节，并在对应章节说明自动化测试、手工验收、重置方式与已知限制。文档结构补齐不代表所有自动化/设备/外部平台缺口已经消失；请以标准化差距审计和 CI 实际执行结果为准，不将源码编译写成 UI 测试通过。
 
 ## 工程结构
 
@@ -43,7 +45,7 @@ samples/android-modern/
 ├── build.gradle.kts
 ├── gradle.properties
 ├── shared-kmp/                 # commonMain + Android/iOS targets
-└── app/                        # 01–22 sample host
+└── app/                        # 01–22 sample host（23–24 为 Guide-only）
     └── src/
         ├── main/
         │   ├── java/com/example/androidmodernlab/

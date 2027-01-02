@@ -51,6 +51,7 @@ View Binding 不是 Android 架构的分水岭本身，而是一个很适合回�
 
 ### 3.3 Kotlin 与异步编程
 
+- Java → Kotlin 语言桥（Case 03 前置）：先学 data class/不可变属性、空安全、sealed class/interface、扩展函数、集合操作和 delegation；再进入 suspend/CoroutineScope。对应[学习手册](study-guide.md)。
 - Kotlin 语言进阶：扩展函数、密封类、数据类、泛型、委托、作用域函数。
 - Coroutines：suspend、CoroutineScope、Job、Dispatcher、结构化并发、取消与异常传播。
 - Flow：冷流、热流、StateFlow、SharedFlow、操作符、背压与生命周期收集。
@@ -60,48 +61,61 @@ View Binding 不是 Android 架构的分水岭本身，而是一个很适合回�
 ### 3.4 数据与网络
 
 - Retrofit / OkHttp：HTTP 请求、拦截器、超时、错误映射、鉴权与日志脱敏。
-- Kotlin Serialization / Moshi / Gson：理解序列化策略与模型边界。
+- 序列化默认：新 Kotlin DTO 优先 Kotlinx Serialization；Gson/Moshi 用于维护存量项目或团队既有技术栈，不为统一而强制迁移。DTO 与 Domain/Entity 分离，明确未知字段、默认值、日期和多态策略。
 - Room：SQLite 抽象、Entity、DAO、Migration、事务、Flow 查询。
 - DataStore：替代简单偏好设置场景中的 SharedPreferences；区分 Preferences 与 Proto。
 - Paging 3：网络/数据库分页、RemoteMediator、加载状态和重试。
 - 缓存策略：内存缓存、磁盘缓存、数据库作为单一数据源（按业务选择）。
-- 图片加载：Coil 等库，理解生命周期、缓存和列表复用。
+- 图片加载默认：新 Kotlin/Compose 页面优先 Coil 3；理解 ImageLoader、请求取消、内存/磁盘缓存、尺寸解码、占位/失败态与 contentDescription。存量 Glide 项目可继续使用，不要同一 feature 无理由混用。
 
 ### 3.5 依赖注入与模块化
 
 - 手动依赖注入：先理解对象创建、依赖传递和生命周期。
 - Hilt / Dagger：组件、Scope、Module、绑定、测试替换。
-- Gradle 多模块：复用既有 Gradle 专题，理解 feature/core/data/domain 等模块边界。
+- Android 模块边界：feature/core/data 与可选 domain 的业务依赖规则在本专题定义；Gradle 专题负责 Version Catalog、Convention Plugin、插件测试、配置缓存和构建性能，不重复维护另一套业务架构图。
 - API 边界：implementation / api、内部实现隐藏、依赖方向与循环依赖治理。
 - 何时不拆模块：模块化应服务构建速度、团队边界和复用，不为追求模块数量而拆分。
 
 ### 3.6 后台任务与系统能力
 
 - WorkManager：可延迟、可约束、需要可靠执行的持久后台工作。
-- Foreground Service：用户可感知且符合系统政策的持续任务；理解 Android 版本对类型、权限和启动时机的限制。
+- Foreground Service：只用于用户可感知的持续工作；按 Android 版本声明 FGS type 与对应权限，核对启动时机、超时和后台启动限制。Android 14+ 类型约束、Android 15 dataSync/mediaProcessing 时限和 BOOT_COMPLETED 限制、Android 16 job quota 都必须按 targetSdk/设备版本核查。
 - AlarmManager：精确时间调度的适用边界。
 - Runtime Permissions / Photo Picker：权限最小化与系统选择器。
 - Credential Manager：现代登录凭据与 passkey 接入方向。
-- 通知、深链、App Links、分享与文件访问：系统集成能力。
+- 通知、深链、App Links、分享与文件访问：Android 13+ POST_NOTIFICATIONS 运行时权限、通知渠道、进度通知与 Live Updates 均需产品级设计；通知被拒绝时仍要有应用内状态反馈。精确闹钟只用于核心精确时间功能，不作为普通周期任务调度器。
 
 ### 3.7 测试、质量与性能
 
 - 单元测试：JUnit、MockK/Mockito、协程测试、Flow 测试。
-- UI 测试：Espresso（View）、Compose UI Test（Compose）。
+- UI 测试：Espresso（View）、Compose UI Test（Compose）；增加 Semantics 树断言、Compose Preview Screenshot Testing 或 Roborazzi 等截图回归工具。截图测试检查视觉差异，不替代交互测试或真实设备可访问性检查。
 - Hilt 测试替换、Repository Fake、测试数据构造。
 - Static Analysis：Android Lint、Detekt、ktlint（按团队选择）。
 - R8：代码压缩、优化、混淆、Keep 规则与 Mapping 文件；必须验证 Release，而不只验证 Debug。
 - Baseline Profiles：将关键启动/交互路径编译优化信息交付给 ART。
 - Macrobenchmark / Microbenchmark：用可重复数据测量启动、滚动和关键操作。
-- 崩溃与性能可观测性：日志分级、崩溃堆栈、ANR、启动指标和隐私脱敏。
+- 启动路径必须拆开理解：Android 12+ SplashScreen API 是系统启动 UI；App Startup 管理 initializer 顺序，不会自动减少初始化工作；Macrobenchmark 测量 cold/warm/hot startup。Baseline Profile 面向常用运行路径的 ART 编译优化，Startup Profile 面向 DEX 布局，二者不是同一文件或同一优化阶段。
 
 ### 3.8 自适应与跨平台
 
-- Window Size Classes / WindowManager：屏幕窗口尺寸分类、折叠状态和布局切换。
-- Adaptive Navigation / List-detail / Supporting pane：平板、折叠屏和大屏体验。
+- Window Size Classes / WindowManager：按当前窗口而非设备型号决策；Material 3 Adaptive 提供 NavigationSuiteScaffold（导航栏/rail 形态）、ListDetailPaneScaffold、SupportingPaneScaffold，需把 pane 导航状态与 Case 08 的 route/back stack 规则对齐。
 - Kotlin Multiplatform（KMP）：共享纯 Kotlin 业务逻辑、网络/数据层；平台 UI 可以保持原生。
 - Compose Multiplatform：跨平台 UI 的可选进阶方向，不作为 Android 基础课程前置条件。
 - Wear OS / TV / Automotive / XR：了解形态差异，按业务需求选学。
+
+### 3.9 可访问性与设计系统
+
+- Compose Semantics 是 TalkBack、自动化测试和辅助技术理解 UI 的语义树；优先使用 Material/Foundation 组件默认语义，自定义组件再补 role、stateDescription、contentDescription 和 traversal order。
+- 可访问性验收不止检查图标描述：验证至少 48dp 触控目标、字号放大/Display size、长文本、对比度、键盘焦点和 RTL 镜像布局。
+- 截图测试发现布局/颜色/字体回归；语义树断言验证可访问名称、角色和状态；TalkBack/Switch Access 手工检查仍不可省略。
+- core:designsystem 负责颜色/动态颜色、Typography、Shapes、spacing tokens、主题入口和共享组件 slot API。Feature 不应复制主题常量，也不应把业务专属复杂组件全部塞进 DesignSystem。
+
+### 3.10 离线同步边界
+
+- Room 是上层读取数据的 single source of truth；网络响应先写本地，再由 Room Flow/PagingSource 更新 UI。
+- Paging + Room 时，UI 观察 Room PagingSource，RemoteMediator 负责请求远端并把实体与 remote keys 在同一事务写入 Room；RemoteMediator 不是 UI 直接消费的第二数据源。
+- 离线写操作使用 outbox/pending operations、稳定 operationId、重试退避、账号隔离和服务端幂等。
+- 冲突策略必须由产品/服务端契约定义：last-write-wins 需要可靠版本/时间依据；优先使用 server version/ETag/乐观并发控制来检测冲突，必要时重新拉取、合并或提示用户。客户端时钟不能天然作为全局真相。
 
 ## 4. 推荐学习顺序与编号案例
 
@@ -127,9 +141,14 @@ View Binding 不是 Android 架构的分水岭本身，而是一个很适合回�
 | 16 | Release 质量 | 真实 Release 构建、R8 规则与启动性能测量 | R8、Baseline Profiles、Macrobenchmark |
 | 17 | 平台适配 | 手机、平板、折叠屏下的列表-详情自适应 | Window Size Classes、Adaptive UI |
 | 18 | 综合项目 | 多模块业务 App：登录、列表、详情、收藏、离线、设置与测试 | 前述技术集成 |
-| 19 | 跨平台进阶 | 抽取共享网络/数据逻辑，Android 与 iOS 共用 | Kotlin Multiplatform、平台边界 |
+| 19 | 跨平台进阶（选修） | 抽取共享网络/数据逻辑，Android 与 iOS 共用 | Kotlin Multiplatform、平台边界 |
+| 20 | 平台 UI 与系统行为 | Edge-to-edge、Insets 与返回手势 | WindowInsets、Predictive Back |
+| 21 | 身份凭据 | Passkey 登录请求与安全边界 | Credential Manager、WebAuthn |
+| 22 | 媒体访问 | 使用系统 Photo Picker 并处理 Content URI | Photo Picker、ContentResolver |
+| 23 | 后台平台政策 | 通知权限、FGS 类型/时限、AlarmManager 精确闹钟 | Android 12–16 行为与 targetSdk 限制 |
+| 24 | Compose 生产 UI | 性能/稳定性诊断与 Material 3 自适应骨架 | Strong skipping、Lazy key/contentType、Adaptive scaffolds、Semantics |
 
-**执行顺序说明：** 01–11 先建立现代 View 架构和数据能力；12–14 再进入 Compose，避免只会写 UI 却不理解状态和数据流；15–18 建立工程质量和综合项目能力；19 为选修进阶。
+**执行顺序说明：** 01–02 建立 View 生命周期和状态基础；在 Case 03 前完成 Java→Kotlin 语言桥，再学协程/Flow；05–11 建立数据、导航和后台能力；12–14 学 Compose 与渐进迁移；15–18 补测试、Release、自适应与离线项目；19 为 KMP 选修；20–24 深化平台与生产 UI。23、24 是 Guide 课程，不表示已有 Sample 实现。
 
 ## 5. 最终综合项目建议
 
@@ -202,6 +221,11 @@ domain/       # 业务复杂或跨 Feature 复用时再引入
 
 ## 8. 明确不作为主线的技术
 
+- Navigation 3：它是面向 Compose 的新导航架构，提供可控 back stack、entry state 与 scene/adaptive 呈现；先在 Navigation 2 中完成类型安全 route（Navigation 2.8+）、多返回栈、深链、进程恢复和测试。只有 Compose-only 新项目且确有自定义 back stack/多场景自适应需求时评估 Nav3；不要把 Case 08 全篇改写成 Nav3，也不要将 View/Fragment 项目迁移到 Compose-only 导航。
+- 端侧生成式 AI：Gemini Nano / ML Kit GenAI 是设备能力/API 接入，不是新的 UI 架构；按设备支持、模型可用性、隐私、下载体积和降级方案选修。
+- Wear OS / TV / Automotive / XR：按产品形态和用户需求独立学习，不作为手机 App 主线前置。
+- Compose Multiplatform：跨平台 UI 的可选方案，不替代 Android Activity/Process 生命周期、Android Navigation 选择和后台执行政策。
+
 - ButterKnife：作为历史方案了解，不作为新案例主实现。
 - Data Binding：掌握已有项目维护能力即可；新 UI 优先评估 View Binding 或 Compose。
 - LiveData：理解存量代码；Kotlin 新模块优先 Flow/StateFlow。
@@ -218,6 +242,22 @@ domain/       # 业务复杂或跨 Feature 复用时再引入
 - [Jetpack Compose](https://developer.android.com/develop/ui/compose)
 - [Android Jetpack libraries](https://developer.android.com/jetpack)
 - [Paging 3](https://developer.android.com/topic/libraries/architecture/paging/v3-overview)
+- [Type-safe Navigation routes](https://developer.android.com/guide/navigation/design/type-safety)
+- [Navigation 3](https://developer.android.com/guide/navigation/navigation-3)
+- [Adaptive navigation and NavigationSuiteScaffold](https://developer.android.com/develop/adaptive-apps/guides/build-adaptive-navigation)
+- [Compose performance best practices](https://developer.android.com/develop/ui/compose/performance)
+- [Material 3 adaptive apps](https://developer.android.com/develop/adaptive-apps/guides/get-started-with-adaptive-apps)
+- [Foreground service types and changes](https://developer.android.com/develop/background-work/services/fgs/service-types)
+- [Notification runtime permission](https://developer.android.com/develop/ui/compose/notifications/notification-permission)
+- [Exact alarms](https://developer.android.com/develop/background-work/services/alarms)
+- [Baseline Profiles](https://developer.android.com/topic/performance/baselineprofiles/overview)
+- [Startup Profiles overview](https://developer.android.com/topic/performance/startupprofiles/overview)
+- [Baseline vs Startup Profiles](https://developer.android.com/topic/performance/baselineprofiles/difference-baseline-startup)
+- [SplashScreen API](https://developer.android.com/develop/ui/views/launch/splash-screen)
+- [App Startup](https://developer.android.com/topic/libraries/app-startup)
+- [Compose accessibility](https://developer.android.com/develop/ui/compose/accessibility)
+- [Screenshot testing](https://developer.android.com/training/testing/ui-tests/screenshot)
+- [Offline-first architecture](https://developer.android.com/topic/architecture/data-layer/offline-first)
 - [Kotlin Multiplatform on Android](https://developer.android.com/kotlin/multiplatform)
 
 > 本文记录的是学习路线和架构原则。具体依赖版本、API 稳定性、Android 系统行为和官方推荐会持续变化；开始每个案例前应再核对对应官方文档。

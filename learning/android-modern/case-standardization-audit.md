@@ -1,4 +1,4 @@
-# Android Modern 22 Case 技术深度审查与整改审计
+# Android Modern 24 Case 技术深度审查与整改审计
 
 > 基线：PR #20 合并后的 main（本分支起点：`518fd0d1d8f3b91bec10ba64af6e1408bd3d5f79`）。
 >
@@ -8,7 +8,7 @@
 
 本轮将检查重点从“文档结构一致”提升到“讲义—Sample—测试—CI 证据一致”：
 
-- 新增 [22 案例技术深度讲解与代码审查手册](technical-deep-dive.md)，逐案例解释核心机制、执行链路、错误模式、生产边界和练习。
+- 新增 [24 个课程案例技术深度讲解与代码审查手册](technical-deep-dive.md)，逐案例解释核心机制、执行链路、错误模式、生产边界和练习。
 - 修复 Case 06/18 数据库持久化隔离：两者可复用 Entity/DAO 类型，但 Case 18 使用独立数据库文件。
 - 修复 Case 18 刷新流程：Room transaction 原子替换完整快照；远程 fetch 失败不会先清空旧缓存；增加 Loading/Success/Error 状态与 Reset。
 - 修复 Case 17：选择状态使用稳定 ID + rememberSaveable；窄屏实现列表/详情切换，宽屏显示双栏。
@@ -83,7 +83,7 @@
 
 本分支新增/调整的 CI 目标：
 
-1. 文档 validator 检查 22 Case 与深度讲义、关键 Sample/test 文件。
+1. 文档 validator 检查 24 个课程 Case（其中 23–24 为 Guide-only）与 22 个 Sample、关键 Sample/test 文件。
 2. JVM：`gradle :app:testDebugUnitTest`。
 3. Android UI：通过 Android Emulator 执行 `gradle :app:connectedDebugAndroidTest`，不再仅编译 AndroidTest。
 4. Debug/Release：`assembleDebug`、`assembleRelease`。
@@ -104,3 +104,13 @@
 - Case 22 URI 长期授权、真实文件流读取和后台上传。
 
 这些属于当前 Sample 明确保留的后续生产化/平台验证边界，不得因 PR 合并或 CI 绿色而自动标记 Verified/Completed。
+
+
+## 新增 Guide-only 案例（23–24）
+
+| Case | 核心审查重点 | 当前内容状态 | 未完成/不声称的事项 |
+|---|---|---|---|
+| 23 | Android 12–16 通知运行时权限、FGS 类型/权限/启动限制/时限、exact alarm 资格、Android 16 Job quota | Guide：平台政策矩阵、任务 API 选择、FGS manifest 示意、通知/闹钟边界、测试矩阵与官方链接 | 无 Sample Service、无真实通知权限流程、无 Android 12–16 设备矩阵；不能标记 Implemented/Verified |
+| 24 | Strong Skipping、稳定性推断、Lazy key/contentType、derivedStateOf、Effect key、Material 3 Adaptive scaffold、Semantics | Guide：诊断流程、代码示意、App shell/feature 边界、可访问性与性能验收清单 | 无新增 Sample、无 Macrobenchmark 数据、无多窗口截图基线；不能宣称性能优化已完成 |
+
+Case 23–24 是对现有 22 个案例主线的加深，不改变 Case 01–22 的 Sample 实现成熟度。文档构建通过只证明链接/结构与 Markdown 可构建，不证明系统政策、Compose 性能或设备适配已经实测。
