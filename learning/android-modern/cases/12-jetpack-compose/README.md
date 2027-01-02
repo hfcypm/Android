@@ -109,6 +109,49 @@ Preview 用于快速设计检查，不代替真机、字体缩放和 UI 自动�
 - remember 只在组合期间记忆值，不是持久化。
 - 对昂贵计算可评估 remember / derivedStateOf，但不要为每个变量机械添加。
 
+## 7.1 设计系统基础：不要让每个页面发明自己的主题
+
+建议在 core:designsystem（小型项目可先用独立 package）集中管理：
+- ColorScheme：浅色/深色与动态颜色策略；品牌色与语义色分离。
+- Typography：标题、正文、label 等字阶，不在 feature 内散落字号。
+- Shapes / spacing：统一圆角和间距 token，避免 magic number。
+- Theme entry point：统一 MaterialTheme 与系统 dark mode/动态颜色决策。
+- Shared components：按钮、卡片、空态、错误态等可复用组件，公开必要的 slot API（如 leading/trailing/content），不暴露业务实现。
+
+~~~kotlin
+@Composable
+fun AppTheme(
+    darkTheme: Boolean,
+    dynamicColor: Boolean,
+    content: @Composable () -> Unit
+) {
+    val context = LocalContext.current
+    val colors = when {
+        dynamicColor && Build.VERSION.SDK_INT >= 31 ->
+            if (darkTheme) dynamicDarkColorScheme(context)
+            else dynamicLightColorScheme(context)
+        darkTheme -> darkColorScheme()
+        else -> lightColorScheme()
+    }
+    MaterialTheme(
+        colorScheme = colors,
+        typography = AppTypography,
+        shapes = AppShapes,
+        content = content
+    )
+}
+~~~
+
+动态颜色是产品选择，不是必须启用；品牌识别、可读性与用户个性化需求要一起考虑。DesignSystem 不应反向依赖 feature 模块。
+
+## 7.2 可访问性不是最后补 contentDescription
+
+- 优先使用 Material/Foundation 标准组件，利用其默认 semantics。
+- 图标按钮提供准确 contentDescription；装饰图片可明确无语义。
+- 自定义组合控件设置 role/stateDescription，并控制语义合并与 traversal order。
+- 交互目标至少 48dp；不把文字写死在固定高度容器中。
+- 验证 200% 字体缩放、RTL、TalkBack 阅读顺序、键盘焦点和颜色对比度。
+
 ## 8. 常见错误
 
 - 在 Composable 函数体直接请求网络。
@@ -146,6 +189,13 @@ Preview 用于快速设计检查，不代替真机、字体缩放和 UI 自动�
 
 [上一案例](../11-workmanager/README.md) · [下一案例](../13-compose-state-effects-navigation/README.md)
 
+
+## 官方资料
+
+- [Compose accessibility](https://developer.android.com/develop/ui/compose/accessibility)
+- [Semantics](https://developer.android.com/develop/ui/compose/accessibility/semantics)
+- [Coil Compose](https://coil-kt.github.io/coil/compose/)
+- [Kotlin Serialization](https://kotlinlang.org/docs/serialization.html)
 
 ## 12. Sample Lab：Compose LazyColumn 实战
 

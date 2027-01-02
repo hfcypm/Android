@@ -7,7 +7,7 @@
 1. 阅读[技术演进与架构路线图](architecture-roadmap.md)，了解技术出现的背景和采用边界。
 2. 阅读[学习手册](study-guide.md)，明确 Java 到 Kotlin 的迁移路径。
 3. 从[案例 01：View Binding 与 Fragment 生命周期](cases/01-view-binding-fragment-lifecycle/README.md)开始。
-4. 按[22 个独立案例目录](cases/README.md)的编号顺序学习；不要跳过前置知识直接复制高级代码。
+4. 按[24 个课程案例目录](cases/README.md)的编号顺序学习；不要跳过前置知识直接复制高级代码。
 5. 每课完成后，按该课的验收清单记录自己的运行结果；文档存在不代表练习已完成。
 
 ## 每课应该怎样学习
@@ -37,12 +37,12 @@
 
 ## 可运行案例与学习验收
 
-- [可运行案例实验室](sample-lab.md)：案例 01–22 的源码入口、运行命令和手工验证矩阵。
+- [可运行案例实验室](sample-lab.md)：案例 01–22 的源码入口、运行命令和手工验证矩阵；案例 23–24 为 Guide-only。
 - [版本兼容矩阵](compatibility-matrix.md)：记录 Sample Lab 的 JDK/Gradle/AGP/Kotlin/SDK 基线。
 - [案例实现路线](implementation-roadmap.md)：05–22 的分批实现边界与交付条件。
 - [统一交付与验收标准](case-standard.md)：每个案例必须具备的基础实现、完整实现、错误演示、测试与独立实验要求。
-- [22 案例技术深度讲解与代码审查手册](technical-deep-dive.md)：逐案例解释核心机制、源码路径、错误模式、生产边界与练习。
-- [22 Case 标准化差距审计](case-standardization-audit.md)：以 main 基线记录每个案例当前测试级别、设备依赖和下一步补齐事项。
+- [24 个课程案例技术深度讲解与代码审查手册](technical-deep-dive.md)：逐案例解释核心机制、源码路径、错误模式、生产边界与练习。
+- [24 Case 标准化差距审计](case-standardization-audit.md)：以 main 基线记录每个案例当前测试级别、设备依赖和下一步补齐事项。
 - [个人学习进度记录](practice-tracker.md)：只有学习者本人完成并留存证据后才更新。
 
 ## 学习阶段
@@ -53,7 +53,8 @@
 | 数据工程 | 05–09 | 网络、本地数据库、偏好缓存、导航、依赖注入 |
 | UI 与后台 | 10–14 | 分页、可靠后台任务、Compose、状态与渐进互操作 |
 | 工程质量 | 15–18 | 测试、R8/Release、性能、自适应布局、离线优先综合项目 |
-| 选修与平台进阶 | 19–22 | KMP、Edge-to-edge、Passkeys、Photo Picker |
+| 选修与平台进阶 | 19–23 | KMP、Edge-to-edge、Passkeys、Photo Picker、后台/通知政策 |
+| Compose 生产实践 | 24 | Compose 稳定性、性能诊断、Material 3 自适应骨架 |
 
 ## 学习环境建议
 

@@ -138,6 +138,8 @@ nav:
           - "20 · Edge-to-edge、WindowInsets 与 Predictive Back": learning/android-modern/cases/20-edge-to-edge-window-insets-predictive-back/README.md
           - "21 · Credential Manager 与 Passkeys": learning/android-modern/cases/21-credential-manager-passkeys/README.md
           - "22 · Photo Picker 与最小权限设计": learning/android-modern/cases/22-photo-picker-minimal-permissions/README.md
+          - "23 · 通知、前台服务与精确闹钟": learning/android-modern/cases/23-background-notification-platform-policy/README.md
+          - "24 · Compose 性能稳定性与自适应骨架": learning/android-modern/cases/24-compose-performance-adaptive/README.md
       - 兼容讲义索引:
           - "01–19 旧版讲义索引": learning/android-modern/cases/case-walkthroughs.md
           - "20–22 进阶讲义索引": learning/android-modern/cases/advanced-cases.md

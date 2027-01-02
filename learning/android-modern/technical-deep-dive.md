@@ -1,6 +1,6 @@
-# Android Modern 22 案例：技术深度讲解与代码审查手册
+# Android Modern 24 个课程案例：技术深度讲解与代码审查手册
 
-> 本文是 22 个案例的第二层讲义：解释为什么这样设计、代码实际经过哪些层、最容易误解的边界，以及当前 Sample 能证明什么。以 `samples/android-modern` 的可运行代码为准；若某一功能仍是 Fake 或手工验收，会明确标出，不把课程蓝图说成已实现产品。
+> 本文是 24 个课程案例的第二层讲义：解释为什么这样设计、代码实际经过哪些层、最容易误解的边界，以及当前 Sample 能证明什么。以 `samples/android-modern` 的可运行代码为准；若某一功能仍是 Fake 或手工验收，会明确标出，不把课程蓝图说成已实现产品。
 >
 > 建议顺序：先读对应 Case README，再按本手册中的源码路径逐个打开文件，最后完成每章练习。
 
@@ -366,3 +366,23 @@
 5. 说明当前 Demo 与生产系统还差哪些服务端、平台或运维条件。
 
 完成这五步，才算真正掌握一个案例，而不是仅仅把代码跑起来。
+
+
+## Case 23 — 通知、前台服务与精确闹钟（Android 12–16）
+
+**核心机制**：WorkManager 适合可延迟、持久且可约束工作；FGS 只适合用户可感知的持续工作，必须匹配 service type、权限、启动条件和通知；AlarmManager exact alarm 只用于核心功能依赖精确时刻的场景。Android 12 限制后台启动 FGS，Android 13 引入 POST_NOTIFICATIONS，Android 14 对 target 34+ 强制 FGS type/permission，Android 15 对 dataSync/mediaProcessing 等类型增加时限并限制部分 BOOT_COMPLETED 启动，Android 16 从 FGS 启动的后台 Job 仍遵守 runtime quota。
+
+**设计边界**：FGS 不是绕过后台限制的通用工具；通知权限拒绝时仍要有应用内任务状态；普通同步应使用 WorkManager，而不是 dataSync FGS；普通提醒优先 inexact alarm。上线前按 targetSdk、OS、FGS type、权限与 Play 政策逐项核对。
+
+**练习**：为文件上传、用户导航、每天同步、闹钟提醒分别画出 API 决策树，并说明取消、超时、通知拒绝和进程终止时的行为。
+
+## Case 24 — Compose 性能稳定性与 Material 3 自适应骨架
+
+**核心机制**：Strong Skipping 在 Kotlin 2.0.20 起默认启用；restartable Composable 可以跳过，stable 参数按 equals 比较、unstable 参数按引用身份比较。Lazy key 表达条目身份，contentType 表达视觉结构类别。derivedStateOf 适用于高频输入但低频派生变化；Effect key 定义副作用的取消/重启契约。性能必须先诊断再优化，不能只看 recomposition count。
+
+**自适应 UI**：NavigationSuiteScaffold 处理顶级导航在不同窗口形态间的切换；ListDetailPaneScaffold 和 SupportingPaneScaffold 提供标准 pane 布局。Case 08 的 app-level route/back stack 与 Case 17/24 的 pane navigation 要有清晰责任边界，selected ID 不能被多个状态所有者重复维护。
+
+**质量闭环**：Layout Inspector/compiler reports 定位稳定性问题；Macrobenchmark 测量真实用户旅程；Semantics 断言、截图回归和 TalkBack 手工验收分别覆盖语义、视觉与辅助服务体验。
+
+**练习**：为异构 LazyColumn 增加 key/contentType；诊断一个不稳定参数；构建 compact/expanded 列表详情；验证 pane 返回、RTL、大字体、语义树与性能基线。
+

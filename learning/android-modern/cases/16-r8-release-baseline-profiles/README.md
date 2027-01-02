@@ -104,6 +104,51 @@ Macrobenchmark 在设备上测量用户路径；Baseline Profile 提供常用代
 5. 在可比环境重新测量。
 6. 观察数据是否有稳定改善，避免只比较一次结果。
 
+## 6.1 Baseline Profile 与 Startup Profile 不是一回事
+
+| 项目 | Baseline Profile | Startup Profile |
+|---|---|---|
+| 主要作用 | 将关键用户旅程的热代码/类方法信息交给 ART，减少首次运行时解释/JIT 成本 | 在编译期指导 DEX 布局，把启动关键代码更有利地组织在一起 |
+| 主要阶段 | 安装/运行时 ART profile 优化路径 | DEX 编译/布局阶段 |
+| 覆盖范围 | 启动 + 滚动/导航等常用交互路径 | 主要聚焦启动路径 |
+| 如何验证 | 生成 profile，并在可比设备上 Macrobenchmark 对比 | 确认构建产物使用 Startup Profile，并通过启动 benchmark 验证 |
+
+Baseline Profile 与 Startup Profile 可以互补，不是同一个 profile 的两个名字。不要只在 Gradle 打开配置就宣称启动性能已经提升；需要检查 profile 是否被生成、打包、安装使用，并用 benchmark 比较。
+
+## 6.2 启动体验的三个不同职责
+
+- **SplashScreen API（Android 12+）**：系统标准启动屏与进入应用动画；它是用户体验入口，不是性能优化本身。不要用人为延长 splash 来掩盖初始化慢。
+- **App Startup**：统一组织 library/app initializer，减少多个 ContentProvider 初始化入口并控制初始化顺序；它不会让必须执行的初始化工作凭空消失。非启动必需的工作应延迟或按需初始化。
+- **Macrobenchmark startup**：测量 cold/warm/hot 启动和 trace。冷启动进程从零创建；warm 通常重建 Activity 但进程可能仍在；hot 通常复用仍在内存的 Activity。报告时必须注明启动类型、设备、构建 variant、迭代次数与统计口径。
+
+### 启动测量最小清单
+
+1. 使用 StartupTimingMetric / Macrobenchmark，固定设备、Android 版本、variant 与启动路径。
+2. 分别测量 cold / warm / hot，不混成一个平均值。
+3. 报告 median/P50 与分位数；避免单次运行下结论。
+4. 检查 Perfetto/System Trace，定位 Application、ContentProvider、DI、数据库、首屏 Compose 等耗时。
+5. 优化后在同一设备/相同条件复测，并保留原始报告。
+
+## 6.3 Release 安全与兼容门禁（不另开课程）
+
+这些检查应纳入 Release checklist / CI gate，而不是再拆成独立课程：
+
+### 16 KB page size
+
+Android 15 起支持 16 KB page size 设备。如果应用直接或间接包含 NDK/.so（包括三方 SDK），必须检查 ELF 与 APK/AAB 对齐并在 16 KB 环境运行测试。Google Play 对 target Android 15/API 35+ 的 64-bit 应用要求支持 16 KB page size；官方当前公告的更新发布门槛日期为 **2027-02-01**。优先核对 AGP/NDK 和所有预编译 SDK 的兼容性，不要只检查自己编译的 native module。
+
+### Play Integrity
+
+Play Integrity 提供 app/device/account 等 integrity verdict，适合高风险服务端操作的风险信号。它不是客户端本地的“绝对可信”开关，也不能替代服务端授权、风控、会话安全或业务幂等。Token 应发送给后端验证，由服务端结合风险策略决定允许、限流、二次验证或拒绝。
+
+### Backup 与 data extraction rules
+
+Android 12+ 且 target API 31+ 使用 data-extraction-rules 区分 cloud backup 与 device-to-device transfer。检查是否会备份 access token、refresh token、私密数据库、临时文件、密钥材料或企业数据；按产品合规要求显式 include/exclude，并测试恢复后的账号/密钥状态。不要简单关闭所有备份而不评估用户数据迁移需求。
+
+### Certificate pinning
+
+Android 官方不建议一般应用默认启用 certificate pinning：服务端换 CA/证书时可能让旧客户端全部断网。优先使用系统 TLS 与 Network Security Configuration；只有威胁模型确有需要时才 pin，并必须准备多个 backup pins、过期策略、证书轮换与紧急客户端升级预案。禁止用 trust-all TrustManager 绕过 TLS。
+
 ## 7. 常见错误
 
 - 只验证 Debug。
@@ -141,6 +186,20 @@ R8 对 Java/Kotlin 均适用。旧项目可能使用第三方混淆服务或自�
 
 [上一案例](../15-android-testing/README.md) · [下一案例](../17-adaptive-large-screens/README.md)
 
+
+## 官方资料
+
+- [16 KB page size compatibility](https://developer.android.com/guide/practices/page-sizes)
+- [Play Integrity API overview](https://developer.android.com/google/play/integrity/overview)
+- [Auto Backup and data extraction rules](https://developer.android.com/identity/data/autobackup)
+- [Network Security Configuration](https://developer.android.com/privacy-and-security/security-config)
+- [TLS and certificate pinning guidance](https://developer.android.com/privacy-and-security/security-ssl)
+- [Baseline Profiles](https://developer.android.com/topic/performance/baselineprofiles/overview)
+- [Startup Profiles overview](https://developer.android.com/topic/performance/startupprofiles/overview)
+- [Baseline vs Startup Profiles](https://developer.android.com/topic/performance/baselineprofiles/difference-baseline-startup)
+- [SplashScreen API](https://developer.android.com/develop/ui/views/launch/splash-screen)
+- [App Startup](https://developer.android.com/topic/libraries/app-startup)
+- [Startup measurement](https://developer.android.com/topic/performance/appstartup/analysis-optimization)
 
 ## 12. Sample Lab：R8 Release 验证
 

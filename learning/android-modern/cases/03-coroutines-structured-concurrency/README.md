@@ -6,6 +6,8 @@
 
 ## 0. 学习目标
 
+开始本课前，先完成[Java → Kotlin 语言桥](../../study-guide.md#java--kotlin-语言桥进入-case-03-前完成)：数据类、空安全、密封类、扩展函数和集合操作。这样本课重点可以放在协程的执行与取消模型，而不是临时补语法。
+
 从 Java Thread、Executor、Handler、Callback 的经验出发，理解 Kotlin 协程解决的是异步任务组织问题，而不是“创建一种更轻的线程”。完成后应能选择 Dispatcher、使用结构化并发、正确取消任务、传播异常，并用 runTest 编写确定性测试。
 
 ## 1. 协程、线程与 Dispatcher

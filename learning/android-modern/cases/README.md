@@ -1,6 +1,6 @@
 # Android 现代化开发案例目录
 
-本专题共 **22 个独立案例**。每个案例都是一篇独立课程文档，按编号循序渐进。课程以文档为主：先理解问题和原理，再阅读完整代码，最后按步骤实操、测试和验收。
+本专题共 **24 个课程案例**：01–22 有对应 Sample 实现或平台演示；23–24 是新增 Guide 课程，暂不包含 Sample 实现。每个案例都是一篇独立课程文档，按编号循序渐进。课程以文档为主：先理解问题和原理，再阅读完整代码，最后按步骤实操、测试和验收。
 
 ## 学习路径
 
@@ -11,11 +11,12 @@
 | UI 与后台能力 | 10–14 | Paging、WorkManager、Compose、状态管理、View/Compose 互操作 |
 | 质量与综合实践 | 15–18 | 自动化测试、R8/Release、性能、自适应 UI、离线优先项目 |
 | 跨平台选修 | 19 | Kotlin Multiplatform |
-| 平台进阶 | 20–22 | Edge-to-edge/Insets/Predictive Back、Passkeys、Photo Picker |
+| 平台进阶 | 20–23 | Edge-to-edge/Insets/Predictive Back、Passkeys、Photo Picker、后台/通知政策 |
+| Compose 生产实践 | 24 | Compose 稳定性、性能诊断、Material 3 自适应骨架 |
 
 ## 可运行代码状态
 
-目前仓库提供案例 01–22 的 Sample 实现或平台演示，入口、构建命令和测试说明见[可运行案例实验室](../sample-lab.md)。案例 01–22 在当前升级分支均有对应 Sample 实现或平台演示。CI 与设备验收尚需按[实验室记录](../sample-lab.md)确认；不要把代码存在或文档构建通过误认为所有平台行为均已 Verified。
+目前仓库提供案例 01–22 的 Sample 实现或平台演示；案例 23–24 为 Guide-only 课程，不声称有 Sample。入口、构建命令和测试说明见[可运行案例实验室](../sample-lab.md)。CI 与设备验收尚需按[实验室记录](../sample-lab.md)确认；不要把代码存在或文档构建通过误认为所有平台行为均已 Verified。
 
 ## 全部案例
 
@@ -55,6 +56,8 @@
 20. [Edge-to-edge、WindowInsets 与 Predictive Back](./20-edge-to-edge-window-insets-predictive-back/README.md)
 21. [Credential Manager 与 Passkeys](./21-credential-manager-passkeys/README.md)
 22. [Photo Picker 与最小权限设计](./22-photo-picker-minimal-permissions/README.md)
+23. [通知、前台服务与精确闹钟（Android 12–16）](./23-background-notification-platform-policy/README.md)
+24. [Compose 性能稳定性与 Material 3 自适应骨架](./24-compose-performance-adaptive/README.md)
 
 ## 每课统一学习闭环
 

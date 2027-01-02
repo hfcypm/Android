@@ -55,6 +55,42 @@ when (windowSizeClass.windowWidthSizeClass) {
 
 API 名称与分类阈值以所用 Material3 Adaptive/WindowSizeClass 版本为准。这里强调的是根据窗口环境选择信息布局，而不是提供跨版本固定代码。
 
+## 4.1 Material 3 Adaptive：优先采用标准骨架
+
+Material 3 Adaptive 不只是提供断点常量，还提供经过设计的导航和多 Pane scaffold。新 Compose 大屏功能优先评估这些标准骨架，而不是每个 feature 自己写 if (width > 600.dp)：
+
+- NavigationSuiteScaffold：按窗口尺寸/设备形态在 NavigationBar 与 NavigationRail 等导航呈现间切换。适合有多个顶级目的地的应用。
+- ListDetailPaneScaffold：列表与详情的 canonical layout；Compact/Medium 通常单 pane，Expanded 可并排展示。
+- SupportingPaneScaffold：主内容 + 辅助上下文 pane，例如详情旁边的筛选、相关内容或工具。
+- NavigableListDetailPaneScaffold / NavigableSupportingPaneScaffold：在 scaffold 上整合 pane navigation 与 predictive back 能力；具体 API 与依赖版本应核对当前稳定版。
+
+导航边界：
+1. Case 08 负责 app-level destination、route 参数、deep link、登录门禁和多返回栈。
+2. Case 17/24 负责窗口内 pane 如何呈现，以及 pane 间选择/展开状态。
+3. 不要让 pane selection 与全局 NavController 各自维护一套互相冲突的“当前详情 ID”。
+4. 窗口缩小时，详情 pane 可能成为独立导航目的地；返回应先关闭详情，再离开 feature，行为需明确测试。
+
+~~~kotlin
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+fun CatalogAdaptiveLayout(
+    selectedProductId: String?,
+    onProductSelected: (String) -> Unit
+) {
+    val navigator = rememberListDetailPaneScaffoldNavigator()
+    ListDetailPaneScaffold(
+        directive = navigator.scaffoldDirective,
+        value = navigator.scaffoldValue,
+        listPane = { CatalogListPane(onProductSelected) },
+        detailPane = {
+            selectedProductId?.let { CatalogDetailPane(it) }
+        }
+    )
+}
+~~~
+
+这是 scaffold 布局接线示意，不是完整 pane navigation 实现：实际项目还要调用 navigator 的 pane navigation API，并把 selected ID 与导航状态统一到一个状态所有者。依赖拆分、实验性 opt-in 和具体 navigator API 随 Material 3 Adaptive 版本演进，实施前核对 release notes。
+
 ## 5. 折叠姿态与铰链
 
 折叠设备可能报告折叠特征（折痕/铰链位置、遮挡或分隔区域）和姿态。不要把铰链区域当成普通可绘制区域；双栏布局可将内容放在两个显示区域，但应根据实际设备能力与 WindowManager 信息决定。
@@ -101,6 +137,10 @@ API 名称与分类阈值以所用 Material3 Adaptive/WindowSizeClass 版本为�
 
 可以继续用 ConstraintLayout、资源限定符和 Fragment；重点是将布局选择依据从设备型号转向窗口尺寸，并把选中项状态提升到稳定状态所有者。Compose 不是实现自适应 UI 的前置条件。
 
+## 10.1 自适应导航与设计系统协作
+
+core:designsystem 应提供统一 MaterialTheme、动态颜色策略、Typography、Shapes、spacing 与可复用导航组件外观；Feature 负责目的地和业务行为；App shell 负责 NavigationSuiteScaffold 与顶级目的地。不要在每个 feature 内复制 BottomBar/Rail，也不要让 DesignSystem 依赖 feature。
+
 ## 11. 验收与练习
 
 - [ ] 能解释设备尺寸与窗口尺寸差异。
@@ -113,8 +153,15 @@ API 名称与分类阈值以所用 Material3 Adaptive/WindowSizeClass 版本为�
 
 思考：为什么 Window Size Class 比 isTablet 判断更可靠？一个 Expanded 页面是否一定应该使用双栏？
 
-[上一案例](../16-r8-release-baseline-profiles/README.md) · [下一案例](../18-offline-first-catalog-app/README.md)
+[上一案例](../16-r8-release-baseline-profiles/README.md) · [下一案例](../18-offline-first-catalog-app/README.md) · [Compose 稳定性与自适应进阶 Case 24](../24-compose-performance-adaptive/README.md)
 
+
+## 官方资料
+
+- [Get started with adaptive apps](https://developer.android.com/develop/adaptive-apps/guides/get-started-with-adaptive-apps)
+- [Canonical layouts](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts)
+- [List-detail layout](https://developer.android.com/develop/adaptive-apps/guides/list-detail)
+- [Supporting pane layout](https://developer.android.com/develop/adaptive-apps/guides/build-a-supporting-pane-layout)
 
 ## 12. Sample Lab：自适应大屏布局实战
 

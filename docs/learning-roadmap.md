@@ -16,7 +16,7 @@
 | 6 | Paging、后台任务与 Compose | [案例 10–14](../learning/android-modern/cases/README.md) | 能开发现代 UI 并渐进迁移存量页面 |
 | 7 | 测试、Release 与性能 | [案例 15–16](../learning/android-modern/cases/README.md) | 能验证关键行为、R8 和性能基线 |
 | 8 | 自适应与综合项目 | [案例 17–18](../learning/android-modern/cases/README.md) | 能组合技术完成离线优先应用 |
-| 9 | 平台与跨平台选修 | [案例 19–22](../learning/android-modern/cases/README.md) | 理解 KMP、系统窗口、身份凭据与媒体权限边界 |
+| 9 | 平台与跨平台选修 | [案例 19–24](../learning/android-modern/cases/README.md) | 理解 KMP、系统窗口、身份凭据、媒体权限、后台政策与 Compose 生产 UI 边界 |
 
 ## 学习节奏
 

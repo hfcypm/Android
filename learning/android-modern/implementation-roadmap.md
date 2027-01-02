@@ -1,6 +1,6 @@
 # Android Modern 案例实现与验证路线
 
-本轮升级为 22 个课程案例补齐了对应的 Sample 实现或平台演示，并把它们统一放入 `samples/android-modern`（KMP 共享逻辑单独位于 `shared-kmp`）。这代表代码覆盖面已经建立，不代表每个案例都达到生产级完整度或完成设备验证。
+本轮为案例 01–22 补齐 Sample 实现或平台演示，并统一放入 `samples/android-modern`（KMP 共享逻辑单独位于 `shared-kmp`）。新增案例 23–24 是 Guide-only，不包含在 Sample 工程中。这代表代码覆盖面已经建立，不代表每个案例都达到生产级完整度或完成设备验证。
 
 ## 当前覆盖
 
@@ -13,6 +13,7 @@
 | 15–18 | 测试边界、R8 Release、自适应 UI、离线优先 | JVM 测试、Release build；大屏和离线行为需设备/集成验证 |
 | 19 | KMP commonMain 逻辑与 Android 消费 | Android CI 验证；iOS framework 需 macOS/Xcode |
 | 20–22 | Edge-to-edge、Credential Manager Passkeys、Photo Picker | 手工系统验收；Passkeys 需要真实 relying-party 服务端 |
+| 23–24 | Android 后台/通知政策、Compose 性能与 Material 3 Adaptive | Guide-only；无 Sample/设备验证/性能数据 |
 
 ## Sample 模块边界
 

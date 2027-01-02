@@ -1,6 +1,6 @@
 # Android Modern 案例统一交付与验收标准
 
-> 适用范围：`learning/android-modern/cases/01–22` 与 `samples/android-modern`。本标准不适用于独立的 Gradle 专题。
+> 适用范围：案例 01–22 的 Sample 与对应课程文档；案例 23–24 为 Guide-only，沿用教学结构但不要求已有 Sample。`samples/android-modern` 当前只覆盖 01–22。本标准不适用于独立的 Gradle 专题。
 >
 > 本文件定义“每个 Case 应交付什么”，不把现有代码存在、文档检查通过或 APK 构建成功等同于案例全部完成。
 

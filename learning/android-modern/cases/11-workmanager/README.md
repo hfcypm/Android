@@ -119,6 +119,45 @@ WorkManager 可能重试任务，系统也可能在任务执行过程中终止�
 6. 使用 WorkManager Test 库测试 Worker 结果、输入和约束。
 7. 重启应用，检查任务仍由 WorkManager 管理。
 
+## 7.1 Android 12–16 平台政策：不要把 WorkManager 和 FGS 混为一谈
+
+WorkManager 负责可延迟、可靠、可约束的持久任务；前台服务（FGS）代表用户正在感知的持续工作。Android 新版本持续收紧 FGS 启动时机、类型声明、运行时长和后台任务配额。产品设计必须先确认任务类型，再选择 API。
+
+| 平台 | 生产代码必须核对的变化 | 设计要求 |
+|---|---|---|
+| Android 12 / target 31+ | 后台启动 FGS 受到限制；精确闹钟需要对应 Alarms & reminders 权限类别 | 仅在允许的启动豁免/用户可见流程启动 FGS；非精确任务用 WorkManager 或 inexact alarm |
+| Android 13 / API 33+ | POST_NOTIFICATIONS 运行时权限 | 说明通知价值并在合适时机请求；拒绝后仍需处理 FGS 任务状态和应用内反馈 |
+| Android 14 / target 34+ | FGS 必须声明合法 service type，并声明该类型对应权限；启动时检查前置条件 | 不要用 dataSync 作为通用逃生类型；每种类型必须符合实际工作 |
+| Android 15 / target 35+ | dataSync、mediaProcessing 等 FGS 有运行时限；部分 FGS 不可由 BOOT_COMPLETED 启动 | 长任务优先评估用户发起数据传输 Job、WorkManager 等替代方案；超时回调中及时停止 |
+| Android 16 / API 36+ | 从 FGS 启动的 JobScheduler/WorkManager 等后台 Job 仍受各自 runtime quota 约束 | FGS 不是绕过 Job quota 的容器；用户发起的数据传输按平台提供的专用机制评估 |
+
+> 以上是平台行为的学习摘要，不是完整兼容表。上线前按 compileSdk、targetSdk、设备 OS、FGS type、应用商店政策逐项核对官方变更文档。
+
+### FGS manifest 最小示意
+
+~~~xml
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+<service
+    android:name=".sync.CatalogSyncService"
+    android:exported="false"
+    android:foregroundServiceType="dataSync" />
+~~~
+
+Android 14+ 还需在启动时使用与 manifest 匹配的 service type；仅添加 manifest 声明并不代表启动条件合法。dataSync 只适用于符合该类型定义的数据传输/备份/导入导出等工作，不能用于普通定时同步。
+
+### 通知与进度
+
+- Android 13+ 非豁免通知受 POST_NOTIFICATIONS 控制；启动 FGS 仍必须提供通知，但通知权限被拒绝时 FGS 通知的可见方式有系统规则，不能假设通知抽屉一定显示。
+- 创建 notification channel，使用明确、可理解的名称和重要性。
+- 进度通知要反映真实进度并允许用户理解/停止任务；Live Update 是符合资格要求的特定通知体验，不是任意 ongoing notification 自动获得的 UI。
+- 不要把普通后台同步升级成持续通知，只为提升任务优先级。
+
+### 精确闹钟边界
+
+AlarmManager 的 exact alarm 适用于闹钟、日历等核心功能确实依赖精确触发的场景。一般提醒优先 inexact alarm、WorkManager 或应用内调度。Android 12+ 需核对 SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM 的资格、用户授权与商店政策；不要为了更准一律请求权限。
+
 ## 8. Java 项目迁移
 
 WorkManager 提供 Java API。旧项目可先把一项可靠后台同步从 Service/自建线程迁移为 Worker，保留现有 Repository。迁移前确认任务是否真的可延迟；用户可感知的持续任务不能简单替换成普通 Worker。
@@ -134,8 +173,16 @@ WorkManager 提供 Java API。旧项目可先把一项可靠后台同步从 Serv
 
 练习：实现离线收藏同步，网络恢复后上传待办操作，服务端按 operationId 去重。思考：如果用户登出后旧账号的 Worker 仍在队列中，如何避免使用新账号凭据同步旧账号数据？
 
-[上一案例](../10-paging3/README.md) · [下一案例](../12-jetpack-compose/README.md)
+[上一案例](../10-paging3/README.md) · [下一案例](../12-jetpack-compose/README.md) · [平台政策专题 Case 23](../23-background-notification-platform-policy/README.md)
 
+
+## 官方资料
+
+- [Foreground service types](https://developer.android.com/develop/background-work/services/fgs/service-types)
+- [Foreground service changes](https://developer.android.com/develop/background-work/services/fgs/changes)
+- [Notification runtime permission](https://developer.android.com/develop/ui/compose/notifications/notification-permission)
+- [Exact alarms](https://developer.android.com/develop/background-work/services/alarms)
+- [Live Update notifications](https://developer.android.com/develop/ui/views/notifications/live-update)
 
 ## 12. Sample Lab：WorkManager 唯一后台任务实战
 

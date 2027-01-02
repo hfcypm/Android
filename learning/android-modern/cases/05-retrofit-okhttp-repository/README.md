@@ -52,6 +52,25 @@ interface ProductApi {
 
 DTO 字段应按服务端协议设计，可使用 SerializedName 或 SerialName 适配不一致命名。不要把服务端 DTO 直接作为长期 UI Model，否则后端字段调整会扩散到页面。
 
+## 2.1 序列化选型：新 Kotlin 代码的默认值
+
+本课程的 Retrofit 代码先展示 DTO 与 converter 的职责，实际 Sample 目前使用 Gson（见 Sample Lab）。新建 Kotlin 模块建议默认采用 Kotlin Serialization：
+
+~~~kotlin
+@Serializable
+data class ProductDto(
+    val id: String,
+    val title: String,
+    @SerialName("price_cents") val priceCents: Long
+)
+~~~
+
+选择原则：
+- Kotlin-first 新模块：优先 kotlinx.serialization，配合 Retrofit 对应 converter；明确未知字段、默认值、多态和日期策略。
+- 存量 Gson/Moshi：继续使用已有稳定配置，除非有明确迁移收益，不要只为统一风格全量替换。
+- DTO 与 Domain Model 分离；不要让 JSON 注解、后端字段名渗入 UI。
+- 任何 converter 选择都要用真实响应样本与 MockWebServer 测试覆盖空值、未知字段和错误 JSON。
+
 ## 3. 创建 OkHttp 与 Retrofit
 
 ~~~kotlin
@@ -158,6 +177,30 @@ fun getProduct_mapsResponse() = runTest {
 
 还应覆盖 401、404、500、超时、断网、非法 JSON、空字段和慢响应取消。测试响应 JSON 要与实际序列化配置一致。
 
+## 7.1 图片加载默认：Coil 3
+
+新 Kotlin/Compose 页面建议默认评估 Coil 3；它也支持传统 View。Compose 示例：
+
+~~~kotlin
+AsyncImage(
+    model = product.imageUrl,
+    contentDescription = product.accessibilityImageDescription,
+    placeholder = painterResource(R.drawable.image_placeholder),
+    error = painterResource(R.drawable.image_error),
+    modifier = Modifier.fillMaxWidth()
+)
+~~~
+
+工程上应明确：
+- 统一 ImageLoader，避免每个页面自行创建加载器。
+- 为列表图片提供尺寸约束，避免解码超大原图。
+- 利用内存/磁盘缓存，按业务设置缓存 key 和策略。
+- 页面离开时请求应能正确取消；占位、失败、无网络状态要有 UI。
+- contentDescription 应描述有意义的图片；纯装饰图不应制造重复播报。
+- 已有 Glide/Coil 项目可继续使用，不在同一 feature 无理由混用多个图片库。
+
+Coil 3 依赖、网络引擎和平台支持以其官方文档为准。图片库不替代服务端图片尺寸/CDN 策略。
+
 ## 8. 常见错误
 
 - DTO 直接传到 UI，导致后端协议渗入页面。
@@ -199,6 +242,12 @@ fun getProduct_mapsResponse() = runTest {
 
 [上一案例](../04-flow-stateflow-udf/README.md) · [下一案例](../06-room-sql-migration/README.md)
 
+
+## 官方资料
+
+- [Kotlin Serialization](https://kotlinlang.org/docs/serialization.html)
+- [Coil 3 Getting Started](https://coil-kt.github.io/coil/getting_started/)
+- [Coil Compose](https://coil-kt.github.io/coil/compose/)
 
 ## 12. Sample Lab：Retrofit + OkHttp + Repository 实战
 
