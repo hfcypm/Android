@@ -1,6 +1,6 @@
 # Android Engineering Learning Hub
 
-**面向 Android 工程师的系统化学习与实战知识库**。从 Java/XML 存量项目，到 Kotlin、Jetpack、Compose、Gradle 工程化与生产级质量实践。
+**面向 Android 开发学习的系统化知识库与实战资源**。从 Java/XML 存量项目，到 Kotlin、Jetpack、Compose、Gradle 工程化与生产级质量实践。
 
 ## 技术专题
 
